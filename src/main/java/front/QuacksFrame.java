@@ -10,7 +10,7 @@ public class QuacksFrame extends JFrame{
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         getContentPane().setPreferredSize(new Dimension(WIDTH, HEIGHT));
         pack();
-        //setSize(WIDTH, HEIGHT);
+        setSize(WIDTH, HEIGHT);
         setLocationRelativeTo(null);
         setLayout(null);
     }
