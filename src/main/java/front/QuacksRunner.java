@@ -1,13 +1,16 @@
 package front;
 
 import javax.swing.*;
+import java.awt.*;
 
 public class QuacksRunner {
     private static QuacksFrame frame;
-    public static final GameScreenPanel gameScreen = new GameScreenPanel();
+    private static JPanel currentPanel = null;
+    public static GameScreenPanel gameScreen;
     public static final InstructionsPanel instructionsPanel = new InstructionsPanel();
     public static final ScoringTrackPanel scoringPanel = new ScoringTrackPanel();
     public static final StartScreenPanel startScreen = new StartScreenPanel();
+    public static final PlayerPanel playerPanel = new PlayerPanel();
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -19,13 +22,19 @@ public class QuacksRunner {
 
     // Shows one panel and hides the rest
     private static void show(JPanel panel) {
-        gameScreen.setVisible(false);
+        if (currentPanel != null) {
+            currentPanel.setVisible(false);
+            frame.remove(currentPanel);
+        }
+        currentPanel = panel;
+        if (gameScreen != null)
+            gameScreen.setVisible(false);
         instructionsPanel.setVisible(false);
         scoringPanel.setVisible(false);
         startScreen.setVisible(false);
 
-        panel.setBounds(0, 0, QuacksFrame.getFrameWidth(), QuacksFrame.getFrameHeight());
-        frame.add(panel);
+        panel.setBounds(0, 0, frame.getWidth(), frame.getHeight());
+        frame.add(panel, BorderLayout.CENTER);
         panel.setVisible(true);
         frame.revalidate();
         frame.repaint();
@@ -34,9 +43,11 @@ public class QuacksRunner {
     public static void showStartScreen() {
         show(startScreen);
     }
-    public static void showGame() {
+    public static void showGame(int numPlayers, int set) {
+        gameScreen = new GameScreenPanel(numPlayers, set);
         show(gameScreen);
     }
+    public static void showPlayers() { show(playerPanel);}
     public static void showInstructionsPanel() {
         instructionsPanel.resetPage();
         show(instructionsPanel);

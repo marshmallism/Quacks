@@ -2,8 +2,8 @@ package front;
 import javax.swing.*;
 import java.awt.*;
 public class QuacksFrame extends JFrame{
-    private static final int WIDTH = 1280;
-    private static final int HEIGHT = 720;
+    private static final int WIDTH = 960;
+    private static final int HEIGHT = 540;
 
     public QuacksFrame() {
         setTitle("Quacks of Quedlinburg");
@@ -12,8 +12,6 @@ public class QuacksFrame extends JFrame{
         pack();
         setSize(WIDTH, HEIGHT);
         setLocationRelativeTo(null);
-        setLayout(null);
+        setLayout(new BorderLayout());
     }
-    public static int getFrameWidth() { return WIDTH; }
-    public static int getFrameHeight() { return HEIGHT; }
 }
