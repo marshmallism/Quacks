@@ -1,7 +1,5 @@
 package back;
 
-import front.GameScreenPanel;
-
 import java.util.*;
 
 public class QuacksGame {
@@ -19,39 +17,56 @@ public class QuacksGame {
     static HashSet<Player> stoppedPlayers;
     static int explosionLimit;
     static FortuneCard currentFortune;
+    static boolean scoresCounted;
+    static String lastLog = "";
 
     public QuacksGame(int numPlayers, int s) {
         NUM_PLAYERS = numPlayers;
-        set = set;
+        set = s;
+        round = 1;
+        phase = Phase.FORTUNE;
+        currentFortune = null;
+        scoresCounted = false;
+        deck = new FortuneDeck();
+        supply = new IngredientsAndRubies(s);
+        stoppedPlayers = new HashSet<>();
         players = new ArrayList<>();
-        for (int i = 1; i < numPlayers; i++) {
+        for (int i = 1; i <= numPlayers; i++) {
             players.add(new Player("Player" + i, s));
         }
     }
 
     public void startNewRound() {
+        if (round >= 9) {
+            phase = Phase.END;
+            return;
+        }
         round++;
         for (Player p : players) {
             p.roundReset();
         }
+        phase = Phase.FORTUNE;
+        currentFortune = null;
+        scoresCounted = false;
     }
     public void handleDraw(int index, Chip c) {
         currentPlayer = index;
-        String log = players.get(currentPlayer).placeInPot(c);
-
+        Player p = players.get(currentPlayer);
+        lastLog = p.placeInPot(c);
+        if (p.getPot().isExploded()) {
+            p.explode();
+        }
     }
     public void handleEvaluation() {
 
     }
     public void drawFortune() {
+        if (deck.isEmpty()) return;
         currentFortune = deck.nextCard();
         if (currentFortune.getType() == FortuneType.PURPLE) {
             FortuneRule rule = currentFortune.getRule();
             switch (rule) {
-                case A_GOOD_START: {
-                    GameScreenPanel.
-                    break;
-                }
+                case A_GOOD_START: break;
                 case AN_OPPORTUNISTIC_MOMENT: break;
                 case RAT_INFESTATION: break;
                 case CHOOSE_WISELY: break;
@@ -72,5 +87,34 @@ public class QuacksGame {
     }
     public Phase getPhase() {
         return phase;
+    }
+    public void setPhase(Phase p) {
+        phase = p;
+    }
+    public int getRound() {
+        return round;
+    }
+    public int getSet() {
+        return set;
+    }
+    public FortuneCard getCurrentFortune() {
+        return currentFortune;
+    }
+    public boolean isScoresCounted() {
+        return scoresCounted;
+    }
+    public void setScoresCounted(boolean b) {
+        scoresCounted = b;
+    }
+    public String getLastLog() {
+        return lastLog;
+    }
+
+    public boolean allPlayersDone() {
+        for (Player p : players) {
+            if (!p.isStopped() && !p.isExploded() && !p.getPot().isExploded())
+                return false;
+        }
+        return true;
     }
 }

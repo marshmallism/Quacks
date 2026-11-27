@@ -7,6 +7,7 @@ public class PlacedChip {
         this.chip = chip;
         this.position = position;
     }
+
     public Chip getChip() {
         return chip;
     }

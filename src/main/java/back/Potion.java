@@ -42,6 +42,9 @@ public class Potion {
     public int getPosition() {
         return currentPosition;
     }
+    public ArrayList<PlacedChip> getPlacedChips() {
+        return placedChips;
+    }
     public void moveDroplet(int s) {
         dropletPosition = Math.min(53, dropletPosition + s);
     }
@@ -178,6 +181,7 @@ public class Potion {
         }
         int targetPosition = Math.min(53, currentPosition + move);
         placedChips.add(new PlacedChip(c, targetPosition));
+        currentPosition = targetPosition;
 
         //yellow set 2 for next chip
         if (set == 2 && c.getColor() == ChipColor.YELLOW) {

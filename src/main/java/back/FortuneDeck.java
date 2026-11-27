@@ -17,12 +17,12 @@ public class FortuneDeck {
         //read in all images
         try {
             for (int i = 0; i < 13; i++) {
-                purple[i] = ImageIO.read(new File("F"+(i+1)));
+                purple[i] = ImageIO.read(FortuneDeck.class.getResource("/Fortune Cards/F" + (i + 1) + ".png"));
             }
             for (int i = 0; i < 11; i++) {
-                blue[i] = ImageIO.read(new File("FB"+(i+1)));
+                blue[i] = ImageIO.read(FortuneDeck.class.getResource("/Fortune Cards/FB" + (i + 1) + ".png"));
             }
-            back = ImageIO.read(new File("FBack.png"));
+            back = ImageIO.read(FortuneDeck.class.getResource("/Fortune Cards/FBack.png"));
         }
         catch (Exception E) {
             System.out.println("Exception Input Error");
@@ -43,7 +43,7 @@ public class FortuneDeck {
         cards.add(new FortuneCard(PURPLE, JUST_IN_TIME, purple[index++]));
         cards.add(new FortuneCard(PURPLE, THE_POT_IS_FILLING_UP, purple[index++]));
         cards.add(new FortuneCard(PURPLE, CHARITY, purple[index]));
-        
+
         //create blue cards
         index = 0;
         cards.add(new FortuneCard(BLUE, THE_POT_IS_FULL, blue[index++]));
@@ -57,6 +57,9 @@ public class FortuneDeck {
         cards.add(new FortuneCard(BLUE, LUCKY_DEVIL, blue[index++]));
         cards.add(new FortuneCard(BLUE, PUMPKIN_PATCH_PARTY, blue[index++]));
         cards.add(new FortuneCard(BLUE, MAGIC_POTION, blue[index]));
+    }
+    public boolean isEmpty() {
+        return cards.isEmpty();
     }
     //draw and remove a random card from the deck
     public FortuneCard nextCard() {

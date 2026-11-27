@@ -19,23 +19,27 @@ public class Player {
     private boolean recievesVP;
     private boolean recievesCoins;
     private Bag bag;
+    private int set;
 
-    public Player(String name) {
+    public Player(String name, int s) {
         this.name = name;
         chips = new TreeMap<Integer, Integer>();
-       // pot = new Pot();
+        pot = new Potion();
         flaskFull = true;
         rubies = 1;
         bag = new Bag();
+        set = s;
     }
     public void roundReset() {
         bag.roundReset();
-        //pot.resetPot();
+        pot.roundReset();
         totalScore += currentScore;
         currentScore = 0;
+        stopped = false;
+        exploded = false;
     }
-    public void placeInPot(Chip chip) {
-        //pot.addChip(chip);
+    public String placeInPot(Chip chip) {
+        return pot.placeChip(chip, this, set);
     }
     public void moveDroplet(int spaces) {
         dropletPos += spaces;
@@ -47,15 +51,15 @@ public class Player {
         }
         return false;
     }
-    //
     public int getBagSize() {
         return bag.getAvailableChips().size();
     }
     public int getCurrentPosition() {
-       // return pot.getPosition();
-        return bag.getAvailableChips().size();
+        return pot.getPosition();
     }
-    public void refillFlask() {flaskFull = true;}
+    public void refillFlask() {
+        flaskFull = true;
+    }
     public void useFlask() {
         flaskFull = false;
     }
@@ -86,7 +90,7 @@ public class Player {
     //getters
     public String getName() {return name;}
     public TreeMap<Integer, Integer> getChips() {return chips;}
-    //public Pot getPot() {return pot;}
+    public Potion getPot() {return pot;}
     public int getCurrentScore() {return currentScore;}
     public int getTotalScore() {return totalScore;}
     public boolean isFlaskFull() {return flaskFull;}
@@ -101,4 +105,13 @@ public class Player {
     public boolean isRecievesCoins() {return recievesCoins;}
     public Bag getBag() {return bag;}
 
+    public void addChipToBag(Chip c) {
+        bag.addChip(c);
+    }
+    public void addCurrentScore(int s) {
+        currentScore += s;
+    }
+    public void addTotalScore(int s) {
+        totalScore += s;
+    }
 }

@@ -6,6 +6,7 @@ import java.awt.*;
 public class QuacksRunner {
     private static QuacksFrame frame;
     private static JPanel currentPanel = null;
+    private static boolean instructionsFromGame = false;
     public static GameScreenPanel gameScreen;
     public static final InstructionsPanel instructionsPanel = new InstructionsPanel();
     public static final ScoringTrackPanel scoringPanel = new ScoringTrackPanel();
@@ -44,13 +45,34 @@ public class QuacksRunner {
         show(startScreen);
     }
     public static void showGame(int numPlayers, int set) {
+        // in case the select screen sends 0 when a click misses the buttons
+        numPlayers = Math.max(2, Math.min(4, numPlayers));
+        set = Math.max(1, Math.min(4, set));
         gameScreen = new GameScreenPanel(numPlayers, set);
         show(gameScreen);
     }
+    // goes back to the game that is already running
+    public static void showGameScreen() {
+        if (gameScreen != null)
+            show(gameScreen);
+        else
+            showStartScreen();
+    }
     public static void showPlayers() { show(playerPanel);}
     public static void showInstructionsPanel() {
+        showInstructionsPanel(false);
+    }
+    public static void showInstructionsPanel(boolean fromGame) {
+        instructionsFromGame = fromGame;
         instructionsPanel.resetPage();
         show(instructionsPanel);
+    }
+    // used by the Return button on the instructions
+    public static void returnFromInstructions() {
+        if (instructionsFromGame)
+            showGameScreen();
+        else
+            showStartScreen();
     }
     public static void showScoringTrackPanel() {
         show(scoringPanel);
