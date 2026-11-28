@@ -84,7 +84,7 @@ public class InstructionsPanel extends JPanel implements MouseListener {
         int y = e.getY() * ART_HEIGHT / getHeight();
 
         if (hit(RETURN_BOX, x, y)) {
-            QuacksRunner.showStartScreen();
+            QuacksRunner.returnFromInstructions();
         } else if (hit(NEXT_BOX, x, y) && pageNum < pages.size() - 1) {
             pageNum++;     // no Next button on the last page
             repaint();

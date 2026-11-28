@@ -51,7 +51,7 @@ public class QuacksRunner {
         gameScreen = new GameScreenPanel(numPlayers, set);
         show(gameScreen);
     }
-    // goes back to the game that is already running
+
     public static void showGameScreen() {
         if (gameScreen != null)
             show(gameScreen);
@@ -67,7 +67,7 @@ public class QuacksRunner {
         instructionsPanel.resetPage();
         show(instructionsPanel);
     }
-    // used by the Return button on the instructions
+
     public static void returnFromInstructions() {
         if (instructionsFromGame)
             showGameScreen();
