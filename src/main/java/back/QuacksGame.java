@@ -68,11 +68,21 @@ public class QuacksGame {
             switch (rule) {
                 case A_GOOD_START: break;
                 case AN_OPPORTUNISTIC_MOMENT: break;
-                case RAT_INFESTATION: break;
+                case RAT_INFESTATION: {
+                    for (Player p : players) {
+                        p.setRatTails(p.getRatTails()*2);
+                    }
+                    break;
+                }
                 case CHOOSE_WISELY: break;
                 case YOU_ONLY_GET_TO_CHOOSE_ONE: break;
                 case ROLL_THE_DIE: break;
-                case BEGINNERS_BONUS: break;
+                case BEGINNERS_BONUS: {
+                    for (Player p : players) {
+
+                    }
+                    break;
+                }
                 case RATS_ARE_YOUR_FRIENDS: break;
                 case WHEEL_AND_DEAL: break;
                 case LESS_IS_MORE: break;
