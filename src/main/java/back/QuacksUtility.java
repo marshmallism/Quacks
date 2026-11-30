@@ -119,13 +119,7 @@ public class QuacksUtility
         if (p == null || p.getPot() == null) return false;
         return p.getPot().getCoins() > 0;
     }
-
-    // stub signature has Ingredient, which isn't a class in the repo
-    // leaving it empty for now — use the Player version below for the real cleanup
-    public void returnPotChipsToBag(Ingredient i)
-    {
-        // no Ingredient class exists yet, so this does nothing
-    }
+    // got rid of ingredient method cuz no ingredient class
 
     // puts every chip that was sitting in the pot back into the bag at the end of the round
     public void returnPotChipsToBag(Player p)
