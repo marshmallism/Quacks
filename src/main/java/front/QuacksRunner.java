@@ -3,6 +3,7 @@ package front;
 import javax.swing.*;
 import java.awt.*;
 
+//notes for later, bugs noticed so far: when you stop you cant restart
 public class QuacksRunner {
     private static QuacksFrame frame;
     private static JPanel currentPanel = null;
