@@ -43,8 +43,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private static final int[] STOP_KEYS = {KeyEvent.VK_A, KeyEvent.VK_L, KeyEvent.VK_X, KeyEvent.VK_M};
 
     // boxes you can click (x, y, width, height)
-    Rectangle instruction = new Rectangle(650, 19, 281, 100);
-    Rectangle scoreboard = new Rectangle(985, 19, 280, 100);
+    Rectangle instruction = new Rectangle(658, 20, 281, 100);
+    Rectangle scoreboard = new Rectangle(990, 20, 281, 100);
     Rectangle fortune = new Rectangle(807, 778, 116, 191);       // the deck, face down
     Rectangle shownCard = new Rectangle(1000, 781, 132, 188);    // the spot where the card shows up
     Rectangle scroll = new Rectangle(840, 962, 281, 118);        // the scroll under the cards
@@ -63,7 +63,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     BufferedImage[] diceImages;
     BufferedImage bg;
     BufferedImage[] gameImages;
-    BufferedImage fortuneBack, scrollImage;
+    BufferedImage fortuneBack, scrollImage, emptyFlask, instructionScoreboardPlank;
     BufferedImage[] droplets = new BufferedImage[4];
     ArrayList<BufferedImage> books = new ArrayList<>();
     HashMap<String, BufferedImage> chipImages = new HashMap<>();
@@ -72,9 +72,63 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     Font font = new Font("Georgia", Font.BOLD, 20);
     int numPlayers;
 
+    private int evalPlayer = 0;
+    private int[] playerCoins;
+    private int[] buysMade;
+    private HashSet<ChipColor>[] boughtColors;
+    private Rectangle[] buyBox;
+    private Rectangle[] buyYesBox;
+    private Rectangle[] coinBox;
+    private Rectangle[] flaskYesBox;
+    private Rectangle[] flaskNoBox;
+    private Rectangle[] keepVPBox;
+    private Rectangle[] keepCoinsBox;
+    private Rectangle[] valueBoxes = new Rectangle[3];
+    private Rectangle[] tierBoxes = new Rectangle[3];
+    private Chip pendingChip;
+    private int pendingChipPlayer = -1;
+    private ChipColor selectedColor;
+    private IngredientBook selectedBook;
+    private int selectedBookIndex = -1;
+    private String screenPrompt = "";
+    private boolean waitingForFlask = false;
+    private boolean waitingForExplosionChoice = false;
+    private boolean waitingForPurchase = false;
+    private boolean buyingFinished = false;
+    private boolean evaluationReadyForBuying = false;
+    private boolean[] buyingDone;
+    private boolean[] rubyEarned;
+    private boolean[] refillDone;
+    private boolean waitingForRefill = false;
+    private int activeBuyer = -1;
+    private int[] bonusDieRolls;
+    private int[] dieRolls;
+    private final Random random = new Random();
+    private boolean[] evaluated;
+
     public GameScreenPanel(int numPlayers, int set) {
         this.numPlayers = numPlayers;
         g = new QuacksGame(numPlayers, set);
+        playerCoins = new int[numPlayers];
+        buysMade = new int[numPlayers];
+        boughtColors = new HashSet[numPlayers];
+        dieRolls = new int[numPlayers];
+        Arrays.fill(dieRolls, -1);
+        evaluated = new boolean[numPlayers];
+        buyingDone = new boolean[numPlayers];
+        rubyEarned = new boolean[numPlayers];
+        refillDone = new boolean[numPlayers];
+        bonusDieRolls = new int[numPlayers];
+        Arrays.fill(bonusDieRolls, -1);
+        for (int i = 0; i < numPlayers; i++)
+            boughtColors[i] = new HashSet<>();
+        buyBox = new Rectangle[numPlayers];
+        buyYesBox = new Rectangle[numPlayers];
+        coinBox = new Rectangle[numPlayers];
+        flaskYesBox = new Rectangle[numPlayers];
+        flaskNoBox = new Rectangle[numPlayers];
+        keepVPBox = new Rectangle[numPlayers];
+        keepCoinsBox = new Rectangle[numPlayers];
         diceImages = new BufferedImage[5];
         gameImages = new BufferedImage[8];
         try {
@@ -84,6 +138,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             diceImages[3] = ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/Dice/RubyDice.png")));
             diceImages[4] = ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/Dice/VictoryPointDice.png")));
             bg = ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/Background/GameScreen.png")));
+            instructionScoreboardPlank = ImageIO.read(Objects.requireNonNull(
+                    GameScreenPanel.class.getResource("/Background/Instruction_Scoreboard_Plank.png")));
             gameImages[0] = ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/FlaskBagRubyExplosion/Bag.png")));
             gameImages[1] = ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/FlaskBagRubyExplosion/BlueFlask.png")));
             gameImages[2] = ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/FlaskBagRubyExplosion/Explosion.png")));
@@ -103,6 +159,11 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 gameImages[i] = trim(gameImages[i]);
             }
             fortuneBack = trim(fortuneBack);
+            try {
+                emptyFlask = trim(ImageIO.read(Objects.requireNonNull(GameScreenPanel.class.getResource("/FlaskBagRubyExplosion/EmptyFlask.png"))));
+            } catch (Exception e) {
+                emptyFlask = gameImages[flaskIndex[0]];
+            }
 
             // which books show up depends on the set and how many players
             String black = numPlayers == 2 ? "2players" : "3plus_players";
@@ -172,22 +233,27 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         statsX = new int[n];
         statsY = new int[n];
 
-        int move = n == 2 ? 200 : 0;      // with 2 players the cauldrons go lower, middle of the sides
-        int bw = 106;                      // bag size (bag pic is 368x418 after trimming)
+        int move = n == 2 ? 200 : 0;
+        int bw = 106;
         int bh = 121;
         for (int i = 0; i < n; i++) {
             cauldronBox[i] = new Rectangle(SLOT_X[i], SLOT_Y[i] + move, CAULDRON_W, CAULDRON_H);
             bagBox[i] = new Rectangle(BAG_X[i], BAG_Y[i] + move, bw, bh);
-            // the DRAW and STOP buttons are already on the bag picture
             drawBox[i] = new Rectangle(bagBox[i].x + 56 * bw / 368, bagBox[i].y + 206 * bh / 418, 250 * bw / 368, 78 * bh / 418);
             stopBox[i] = new Rectangle(bagBox[i].x + 56 * bw / 368, bagBox[i].y + 309 * bh / 418, 250 * bw / 368, 78 * bh / 418);
-            // flask goes on the plate at the bottom right, it also covers the jar thats in the cauldron picture
             BufferedImage flask = gameImages[flaskIndex[i]];
             int fh = 165;
             int fw = fh * flask.getWidth() / flask.getHeight();
             flaskBox[i] = new Rectangle(SLOT_X[i] + 418 - fw / 2, SLOT_Y[i] + move + 312 - fh, fw, fh);
             statsX[i] = STATS_X[i];
             statsY[i] = STATS_Y[i] + move;
+            buyYesBox[i] = new Rectangle(bagBox[i].x + 5, bagBox[i].y + bh + 3, 62, 25);
+            buyBox[i] = new Rectangle(bagBox[i].x + 5, bagBox[i].y + bh + 31, 62, 25);
+            coinBox[i] = new Rectangle(bagBox[i].x + 70, bagBox[i].y + bh + 3, 27, 27);
+            flaskYesBox[i] = new Rectangle(flaskBox[i].x - 8, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
+            flaskNoBox[i] = new Rectangle(flaskBox[i].x + 43, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
+            keepVPBox[i] = new Rectangle(cauldronBox[i].x + (i % 2 == 0 ? 435 : -105), cauldronBox[i].y + 35, 90, 27);
+            keepCoinsBox[i] = new Rectangle(keepVPBox[i].x, keepVPBox[i].y + 31, 90, 27);
         }
     }
 
@@ -208,11 +274,12 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawBooks(g2);
         drawPlayers(g2);
         drawFortune(g2);
+        drawBuyingButtons(g2);
+        drawPhaseChoices(g2);
     }
 
-    // round box on the top left and the wood plank with instruction + scoreboard
+    // round box and the instruction/scoreboard image
     private void drawTop(Graphics2D g2) {
-        // round box
         g2.setPaint(new GradientPaint(0, 42, new Color(98, 54, 26), 0, 105, new Color(66, 35, 15)));
         g2.fillRoundRect(82, 42, 205, 63, 18, 18);
         g2.setPaint(null);
@@ -223,55 +290,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawText(g2, "ROUND " + Math.min(g.getRound(), 9) + " / 9", 184, 72, 160, 30, new Color(248, 228, 170));
         drawText(g2, "Fortune Teller Event", 184, 94, 137, 15, new Color(238, 218, 168));
 
-        // wood plank
-        int[] px = {592, 1335, 1335, 1322, 612, 590};
-        int[] py = {-5, -5, 134, 147, 147, 136};
-        Polygon plank = new Polygon(px, py, px.length);
-        g2.setPaint(new GradientPaint(0, 0, new Color(142, 80, 60), 0, 147, new Color(112, 58, 44)));
-        g2.fill(plank);
-        Shape oldClip = g2.getClip();
-        g2.clip(plank);
-        Random r = new Random(7);                       // seeded so the wood looks the same every time
-        for (int i = 0; i < 60; i++) {
-            int x = 560 + r.nextInt(780);
-            int y = r.nextInt(150);
-            int len = 150 + r.nextInt(400);
-            g2.setStroke(new BasicStroke(1 + r.nextInt(4)));
-            g2.setColor(r.nextBoolean() ? new Color(84, 38, 30, 130) : new Color(168, 100, 80, 80));
-            g2.draw(new java.awt.geom.QuadCurve2D.Double(x, y, x + len / 2, y + r.nextInt(15) - 7, x + len, y + r.nextInt(7) - 3));
-        }
-        g2.setColor(new Color(52, 24, 20));              // dark edge on the bottom
-        g2.fillRect(580, 138, 770, 10);
-        g2.setClip(oldClip);
-        g2.setStroke(new BasicStroke(1));
-
-        drawParchment(g2, instruction, "INSTRUCTION", 160);
-        drawParchment(g2, scoreboard, "SCOREBOARD", 155);
-    }
-
-    // a ripped piece of paper with text on it
-    private void drawParchment(Graphics2D g2, Rectangle b, String text, int textWidth) {
-        Random r = new Random(b.x);
-        ArrayList<Point> pts = new ArrayList<>();
-        for (int x = b.x; x < b.x + b.width; x += 14)
-            pts.add(new Point(x, b.y + r.nextInt(4)));
-        for (int y = b.y; y < b.y + b.height; y += 14)
-            pts.add(new Point(b.x + b.width - r.nextInt(4), y));
-        for (int x = b.x + b.width; x > b.x; x -= 14)
-            pts.add(new Point(x, b.y + b.height - r.nextInt(4)));
-        for (int y = b.y + b.height; y > b.y; y -= 14)
-            pts.add(new Point(b.x + r.nextInt(4), y));
-        Polygon paper = new Polygon();
-        for (Point p : pts)
-            paper.addPoint(p.x, p.y);
-        g2.setPaint(new GradientPaint(0, b.y, new Color(242, 224, 180), 0, b.y + b.height, new Color(222, 196, 144)));
-        g2.fill(paper);
-        g2.setPaint(null);
-        g2.setStroke(new BasicStroke(3));
-        g2.setColor(new Color(200, 170, 118));
-        g2.draw(paper);
-        g2.setStroke(new BasicStroke(1));
-        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + 15, textWidth, 42, new Color(35, 22, 10));
+        g2.drawImage(instructionScoreboardPlank, 590, 0, 757, 155, null);
     }
 
     private void drawBooks(Graphics2D g2) {
@@ -287,57 +306,80 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             Rectangle c = cauldronBox[i];
             g2.drawImage(gameImages[7], c.x, c.y, c.width, c.height, null);
 
-            // droplet goes on the start space, then the chips we drew
             int size = c.width * 65 / 1000;
-            int drop = Math.max(0, Math.min(53, p.getDropletPos()));
-            g2.drawImage(droplets[i], c.x + SPACES[drop][0] * c.width / 771 - size * 6 / 10, c.y + SPACES[drop][1] * c.height / 467 - size * 6 / 10, size * 12 / 10, size * 12 / 10, null);
             for (PlacedChip pc : p.getPot().getPlacedChips()) {
                 int pos = Math.max(0, Math.min(53, pc.getPosition()));
                 int x = c.x + SPACES[pos][0] * c.width / 771;
                 int y = c.y + SPACES[pos][1] * c.height / 467;
                 BufferedImage chip = chipImage(pc.getChip());
-                if (chip != null) {
+                if (chip != null)
                     g2.drawImage(chip, x - size / 2, y - size / 2, size, size, null);
-                }
             }
 
-            // flask and bag (draw/stop buttons are part of the bag pic)
-            BufferedImage flask = gameImages[flaskIndex[i]];
-            if (!p.isFlaskFull())
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.35f));
+            int drop = Math.max(0, Math.min(53, p.getDropletPos()));
+            int dropX = c.x + SPACES[drop][0] * c.width / 771 - size * 6 / 10;
+            int dropY = c.y + SPACES[drop][1] * c.height / 467 - size * 6 / 10;
+            // draw the droplet last so the chips dont cover its new position
+            g2.drawImage(droplets[i], dropX, dropY, size * 12 / 10, size * 12 / 10, null);
+
+            BufferedImage flask = p.isFlaskFull() ? gameImages[flaskIndex[i]] : emptyFlask;
             g2.drawImage(flask, flaskBox[i].x, flaskBox[i].y, flaskBox[i].width, flaskBox[i].height, null);
-            g2.setComposite(AlphaComposite.SrcOver);
             g2.drawImage(gameImages[0], bagBox[i].x, bagBox[i].y, bagBox[i].width, bagBox[i].height, null);
 
-            // grey out draw/stop if you cant use them right now
             g2.setColor(new Color(35, 25, 15, 130));
             if (!canDraw(p))
                 g2.fillRoundRect(drawBox[i].x, drawBox[i].y, drawBox[i].width, drawBox[i].height, 8, 8);
             if (!canStop(p))
                 g2.fillRoundRect(stopBox[i].x, stopBox[i].y, stopBox[i].width, stopBox[i].height, 8, 8);
 
-            // little reminder of the keys under the bag
-            drawText(g2, KeyEvent.getKeyText(DRAW_KEYS[i]) + " = draw   " + KeyEvent.getKeyText(STOP_KEYS[i]) + " = stop",
-                    bagBox[i].x + bagBox[i].width / 2, bagBox[i].y + bagBox[i].height + 24, 120, 18, new Color(58, 34, 14));
+            drawText(g2, KeyEvent.getKeyText(DRAW_KEYS[i]) + " = YES   " + KeyEvent.getKeyText(STOP_KEYS[i]) + " = NO",
+                    bagBox[i].x + bagBox[i].width / 2, bagBox[i].y + bagBox[i].height + 24, 150, 16, new Color(58, 34, 14));
 
-            // the explosion pic already says potion exploded so no text needed
+            if (!p.isFlaskFull() && !waitingForRefill)
+                drawText(g2, "FLASK EMPTY", flaskBox[i].x + flaskBox[i].width / 2,
+                        flaskBox[i].y + flaskBox[i].height + 18, 115, 15, new Color(105, 35, 20));
+
+            if (waitingForFlask && pendingChipPlayer == i) {
+                drawText(g2, "USE FLASK?", flaskBox[i].x + flaskBox[i].width / 2,
+                        flaskBox[i].y + flaskBox[i].height + 17, 100, 15, new Color(45, 25, 10));
+                drawSmallButton(g2, flaskYesBox[i], "YES", new Color(55, 86, 43));
+                drawSmallButton(g2, flaskNoBox[i], "NO", new Color(95, 45, 30));
+            }
+            if (waitingForRefill && !refillDone[i]) {
+                drawText(g2, "SPEND 2 RUBIES TO REFILL?", flaskBox[i].x + flaskBox[i].width / 2,
+                        flaskBox[i].y + flaskBox[i].height + 17, 190, 13, new Color(45, 25, 10));
+                drawSmallButton(g2, flaskYesBox[i], "YES", new Color(55, 86, 43));
+                drawSmallButton(g2, flaskNoBox[i], "NO", new Color(95, 45, 30));
+            }
+
+            if (dieRolls[i] >= 0)
+                g2.drawImage(diceImages[dieRolls[i]], c.x + c.width - 95, c.y + 12, 75, 75, null);
             if (p.isExploded() || p.getPot().isExploded()) {
                 BufferedImage boom = gameImages[2];
                 int ew = c.width * 89 / 100;
                 int eh = ew * 3 / 4;
-                g2.drawImage(boom, Math.min(c.x + c.width * 7 / 100, ART_WIDTH - 30 - ew), Math.max(0, c.y - eh * 55 / 100), ew, eh, null);
+                int boomY = c.y - eh * 55 / 100;
+                if (i >= 2)
+                    boomY += 105;
+                g2.drawImage(boom, Math.min(c.x + c.width * 7 / 100, ART_WIDTH - 30 - ew),
+                        Math.max(0, boomY), ew, eh, null);
             }
 
-            // coins, rubies and vp under the cauldron
-            int coins = 0;
-            try {
-                ArrayList<PlacedChip> placed = p.getPot().getPlacedChips();
-                int last = placed.isEmpty() ? p.getPot().getStartSpace() : placed.get(placed.size() - 1).getPosition();
-                coins = Potion.getCoinsForSpace(Math.min(53, last + 1));
-            } catch (Exception e) {
-                coins = 0;
+            if (rubyEarned[i])
+                g2.drawImage(gameImages[5], c.x + c.width / 2 - 25, c.y + c.height - 8, 48, 48, null);
+
+            if (waitingForExplosionChoice && evalPlayer == i) {
+                drawSmallButton(g2, keepVPBox[i], "KEEP VP", new Color(95, 50, 25));
+                drawSmallButton(g2, keepCoinsBox[i], "KEEP COINS", new Color(95, 50, 25));
             }
-            String text = "COINS:" + coins + " RUBY:" + p.getRubies() + " VP:" + p.getTotalScore();
+
+            int coins = g.getPhase() == QuacksGame.Phase.EVALUATION ? playerCoins[i] : 0;
+            if (g.getPhase() != QuacksGame.Phase.EVALUATION) {
+                ArrayList<PlacedChip> placed = p.getPot().getPlacedChips();
+                int last = placed.isEmpty() ? p.getDropletPos() + p.getRatTails() : placed.get(placed.size() - 1).getPosition();
+                coins = Potion.getCoinsForSpace(Math.min(53, last + 1));
+            }
+            String text = "COINS:" + coins + " RUBY:" + p.getRubies() + " VP:" + (p.getTotalScore() + p.getCurrentScore());
             drawText(g2, text, statsX[i], statsY[i], 310 * text.length() / 19, 28, new Color(20, 12, 5));
         }
     }
@@ -353,7 +395,6 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawText(g2, "TO REVEAL FORTUNE", 980, 1049, 193, 27, new Color(35, 22, 10));
     }
 
-    // ---- little drawing helpers
     // writes text centered on x, bottom at y, squished or stretched to fit the width
     private void drawText(Graphics2D g2, String text, int x, int y, int width, int size, Color color) {
         Font f = font.deriveFont((float) size);
@@ -393,11 +434,23 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     // ---------------------------------------------------------------- game actions
     // pulls the next chip out of the bag and puts it in the cauldron
     private void drawChip(Player p, int index) {
+        if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase)
+            return;
         g.setPhase(QuacksGame.Phase.POTION);
         Chip c = p.getBag().draw();
         if (c == null)
             return;
+
+        if (c.getColor() == ChipColor.WHITE && p.isFlaskFull()
+                && p.getPot().getWhiteSum() + c.getValue() > p.getPot().getExplosionThreshold(g.getSet())) {
+            pendingChip = c;
+            pendingChipPlayer = index;
+            waitingForFlask = true;
+            return;
+        }
+
         g.handleDraw(index, c);
+        screenPrompt = g.getLastLog();
         checkAllDone();
     }
 
@@ -408,35 +461,541 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     // if everyone stopped or blew up then brewing is done
     private void checkAllDone() {
-        if (g.allPlayersDone())
-            g.setPhase(QuacksGame.Phase.EVALUATION);
+        if (g.allPlayersDone() && g.getPhase() != QuacksGame.Phase.EVALUATION)
+            beginEvaluation();
     }
 
-    public void prompt(String prompt, String[] options) {
+    private void drawBuyingButtons(Graphics2D g2) {
+        if (g.getPhase() != QuacksGame.Phase.EVALUATION || !waitingForPurchase || buyingFinished)
+            return;
+        for (int i = 0; i < numPlayers; i++) {
+            if (buyingDone[i])
+                continue;
+            drawSmallButton(g2, buyYesBox[i], "YES", new Color(55, 86, 43));
+            drawSmallButton(g2, buyBox[i], "BUY", new Color(95, 50, 25));
+            g2.setColor(playerColor(i));
+            g2.fillOval(coinBox[i].x, coinBox[i].y, coinBox[i].width, coinBox[i].height);
+            g2.setColor(new Color(70, 45, 20));
+            g2.drawOval(coinBox[i].x, coinBox[i].y, coinBox[i].width, coinBox[i].height);
+            drawText(g2, "" + playerCoins[i], coinBox[i].x + coinBox[i].width / 2,
+                    coinBox[i].y + 20, 24, 16, Color.BLACK);
+        }
+    }
 
+    private void drawPhaseChoices(Graphics2D g2) {
+        if (!waitingForPurchase || activeBuyer < 0 || selectedBook == null)
+            return;
+
+        if (selectedBookIndex < 0 || selectedBookIndex >= bookBox.length)
+            return;
+        Rectangle book = bookBox[selectedBookIndex];
+        drawText(g2, "CHOOSE A CHIP", book.x + book.width / 2, book.y - 8,
+                book.width, 17, new Color(55, 32, 14));
+        for (int i = 0; i < tierBoxes.length; i++) {
+            Rectangle b = tierBoxes[i];
+            if (b == null)
+                continue;
+            int value = selectedColor == ChipColor.ORANGE || selectedColor == ChipColor.BLACK
+                    ? 1 : (i == 0 ? 1 : i == 1 ? 2 : 4);
+            int cost = selectedBook.getCost(i);
+            boolean canAfford = cost <= playerCoins[activeBuyer];
+            Color shade = canAfford ? new Color(67, 42, 20, 225) : new Color(95, 95, 95, 210);
+            g2.setColor(shade);
+            g2.fillRoundRect(b.x, b.y, b.width, b.height, 8, 8);
+            g2.setColor(new Color(225, 190, 125));
+            g2.setStroke(new BasicStroke(2));
+            g2.drawRoundRect(b.x, b.y, b.width, b.height, 8, 8);
+            g2.setStroke(new BasicStroke(1));
+            drawText(g2, "VALUE " + value, b.x + b.width / 2, b.y + b.height / 2 - 3,
+                    b.width - 5, 13, new Color(255, 235, 190));
+            drawText(g2, cost + " COINS", b.x + b.width / 2, b.y + b.height / 2 + 15,
+                    b.width - 5, 12, canAfford ? Color.WHITE : new Color(220, 170, 160));
+        }
+    }
+
+    private boolean allRefillDone() {
+        for (boolean done : refillDone)
+            if (!done) return false;
+        return true;
+    }
+
+    private void drawPanel(Graphics2D g2, String title, String message) {
+        g2.setColor(new Color(34, 20, 10, 205));
+        g2.fillRoundRect(570, 330, 780, 330, 28, 28);
+        g2.setColor(new Color(224, 190, 125));
+        g2.setStroke(new BasicStroke(4));
+        g2.drawRoundRect(570, 330, 780, 330, 28, 28);
+        g2.setStroke(new BasicStroke(1));
+        drawText(g2, title, 960, 405, 680, 43, new Color(255, 226, 164));
+        drawText(g2, message, 960, 475, 700, 25, new Color(255, 245, 220));
+    }
+
+    private void drawChoice(Graphics2D g2, Rectangle b, String text, Color color) {
+        g2.setPaint(new GradientPaint(b.x, b.y, color.brighter(), b.x, b.y + b.height, color.darker()));
+        g2.fillRoundRect(b.x, b.y, b.width, b.height, 15, 15);
+        g2.setPaint(null);
+        g2.setColor(new Color(226, 190, 120));
+        g2.setStroke(new BasicStroke(3));
+        g2.drawRoundRect(b.x, b.y, b.width, b.height, 15, 15);
+        g2.setStroke(new BasicStroke(1));
+        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + 10,
+                b.width - 12, 20, new Color(255, 239, 200));
+    }
+
+    private Color playerColor(int i) {
+        Color[] colors = {new Color(205, 55, 45), new Color(238, 177, 35),
+                new Color(55, 105, 190), new Color(45, 160, 85)};
+        return colors[i % colors.length];
+    }
+
+    private void drawSmallButton(Graphics2D g2, Rectangle b, String text, Color color) {
+        g2.setColor(new Color(52, 28, 15));
+        g2.fillRoundRect(b.x, b.y, b.width, b.height, 7, 7);
+        g2.setColor(new Color(218, 174, 91));
+        g2.setStroke(new BasicStroke(2));
+        g2.drawRoundRect(b.x, b.y, b.width, b.height, 7, 7);
+        g2.setStroke(new BasicStroke(1));
+        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + 5,
+                b.width - 8, 13, new Color(255, 231, 177));
+    }
+
+    private int getTierCount(ChipColor color) {
+        if (color == ChipColor.ORANGE || color == ChipColor.BLACK || color == ChipColor.PURPLE)
+            return 1;
+        return 3;
+    }
+
+    private String chipValueText(int index) {
+        if (selectedBook == null || index >= getTierCount(selectedColor))
+            return "";
+        int value = selectedColor == ChipColor.ORANGE || selectedColor == ChipColor.BLACK
+                || selectedColor == ChipColor.PURPLE ? 1 : (index == 0 ? 1 : index == 1 ? 2 : 4);
+        return value + "  -  " + selectedBook.getCost(index) + " coins";
+    }
+
+    private int scoringSpace(Player p) {
+        ArrayList<PlacedChip> placed = p.getPot().getPlacedChips();
+        if (placed.isEmpty())
+            return Math.min(53, p.getDropletPos() + p.getRatTails());
+        return Math.min(53, placed.get(placed.size() - 1).getPosition() + 1);
+    }
+
+    private int scoringCoins(Player p) {
+        return Potion.getCoinsForSpace(scoringSpace(p));
+    }
+
+    private int scoringVP(Player p) {
+        return Potion.getVPsForSpace(scoringSpace(p));
+    }
+
+    private boolean scoringRuby(Player p) {
+        return Potion.hasRubyForSpace(scoringSpace(p));
+    }
+
+    private void beginEvaluation() {
+        g.setPhase(QuacksGame.Phase.EVALUATION);
+        buyingFinished = false;
+        evaluationReadyForBuying = false;
+        waitingForPurchase = false;
+        waitingForExplosionChoice = false;
+        waitingForRefill = false;
+        activeBuyer = -1;
+        Arrays.fill(dieRolls, -1);
+        Arrays.fill(bonusDieRolls, -1);
+        Arrays.fill(refillDone, false);
+        for (int i = 0; i < numPlayers; i++) {
+            Player p = g.getPlayers().get(i);
+            playerCoins[i] = 0;
+            buysMade[i] = 0;
+            boughtColors[i].clear();
+            evaluated[i] = false;
+            buyingDone[i] = false;
+            rubyEarned[i] = false;
+        }
+
+        int furthestCauldronPosition = Integer.MIN_VALUE;
+        for (Player p : g.getPlayers()) {
+            if (!p.isExploded() && !p.getPot().isExploded()) {
+                int position = p.getPot().getPosition();
+                if (position > furthestCauldronPosition)
+                    furthestCauldronPosition = position;
+            }
+        }
+
+        for (int i = 0; i < numPlayers; i++) {
+            Player p = g.getPlayers().get(i);
+            if (!p.isExploded() && !p.getPot().isExploded()
+                    && p.getPot().getPosition() == furthestCauldronPosition) {
+                rollBonusDie(p, i);
+            }
+        }
+
+        for (int i = 0; i < numPlayers; i++) {
+            playerCoins[i] = scoringCoins(g.getPlayers().get(i));
+        }
+
+        resolveBlackChips();
+        for (int i = 0; i < numPlayers; i++) {
+            Player p = g.getPlayers().get(i);
+            ArrayList<PlacedChip> placed = p.getPot().getPlacedChips();
+            if (g.getSet() == 1) {
+                for (int j = Math.max(0, placed.size() - 2); j < placed.size(); j++) {
+                    if (placed.get(j).getChip().getColor() == ChipColor.GREEN) {
+                        p.addRubies(1);
+                        rubyEarned[i] = true;
+                    }
+                }
+            }
+        }
+        resolvePurpleChips();
+
+        // ruby spaces are counted after the ingredient effects
+        for (int i = 0; i < numPlayers; i++) {
+            Player p = g.getPlayers().get(i);
+            if (scoringRuby(p)) {
+                p.addRubies(1);
+                rubyEarned[i] = true;
+            }
+        }
+
+        evalPlayer = 0;
+        prepareEvaluation();
+    }
+
+    private int blackChipCount(Player p) {
+        int count = 0;
+        for (PlacedChip pc : p.getPot().getPlacedChips()) {
+            if (pc.getChip().getColor() == ChipColor.BLACK)
+                count++;
+        }
+        return count;
+    }
+
+    private boolean areNeighbors(int first, int second) {
+        if (numPlayers <= 3)
+            return first != second;
+
+        // player positions are top-left, top-right, bottom-left, bottom-right
+        return (first == 0 && (second == 1 || second == 2))
+                || (first == 1 && (second == 0 || second == 3))
+                || (first == 2 && (second == 0 || second == 3))
+                || (first == 3 && (second == 1 || second == 2));
+    }
+
+    private void resolveBlackChips() {
+        for (int i = 0; i < numPlayers; i++) {
+            int count = blackChipCount(g.getPlayers().get(i));
+            if (numPlayers == 2) {
+                int other = blackChipCount(g.getPlayers().get(1 - i));
+                if (count == other) {
+                    playerCoins[i]++;
+                } else if (count > other) {
+                    playerCoins[i]++;
+                    g.getPlayers().get(i).addRubies(1);
+                    rubyEarned[i] = true;
+                }
+                continue;
+            }
+
+            int neighbors = 0;
+            int beaten = 0;
+            for (int j = 0; j < numPlayers; j++) {
+                if (areNeighbors(i, j)) {
+                    neighbors++;
+                    if (count > blackChipCount(g.getPlayers().get(j)))
+                        beaten++;
+                }
+            }
+            if (beaten > 0)
+                playerCoins[i]++;
+            if (beaten == neighbors && neighbors > 0) {
+                g.getPlayers().get(i).addRubies(1);
+                rubyEarned[i] = true;
+            }
+        }
+    }
+
+    private void resolvePurpleChips() {
+        if (g.getSet() != 1)
+            return;
+
+        for (int i = 0; i < numPlayers; i++) {
+            Player p = g.getPlayers().get(i);
+            int count = 0;
+            for (PlacedChip pc : p.getPot().getPlacedChips()) {
+                if (pc.getChip().getColor() == ChipColor.PURPLE)
+                    count++;
+            }
+
+            if (count >= 1)
+                p.addCurrentScore(1);
+            if (count >= 2) {
+                p.addRubies(1);
+                rubyEarned[i] = true;
+            }
+            if (count >= 3) {
+                p.addCurrentScore(1);
+                moveDropletForward(p, 1);
+            }
+        }
+    }
+
+    private void prepareEvaluation() {
+        while (evalPlayer < numPlayers) {
+            Player p = g.getPlayers().get(evalPlayer);
+            if (p.isExploded() || p.getPot().isExploded()) {
+                waitingForExplosionChoice = true;
+                repaint();
+                return;
+            }
+            p.addCurrentScore(scoringVP(p));
+            evaluated[evalPlayer] = true;
+            evalPlayer++;
+        }
+        waitingForExplosionChoice = false;
+        waitingForPurchase = false;
+        evaluationReadyForBuying = true;
+        screenPrompt = "Evaluation complete";
+        repaint();
+    }
+
+    private void startBuying() {
+        waitingForPurchase = false;
+    }
+    private void chooseExplosionReward(boolean keepVP) {
+        Player p = g.getPlayers().get(evalPlayer);
+        if (keepVP) {
+            p.addCurrentScore(scoringVP(p));
+            playerCoins[evalPlayer] = 0;
+        } else {
+            playerCoins[evalPlayer] = scoringCoins(p);
+        }
+        evaluated[evalPlayer] = true;
+        waitingForExplosionChoice = false;
+        evalPlayer++;
+        prepareEvaluation();
+    }
+
+    private void moveDropletForward(Player p, int spaces) {
+        int actualSpaces = Math.max(0, Math.min(spaces, 53 - p.getDropletPos()));
+        if (actualSpaces > 0) {
+            p.moveDroplet(actualSpaces);
+            p.getPot().moveDroplet(actualSpaces);
+            repaint();
+        }
+    }
+
+    private void rollBonusDie(Player p, int index) {
+        int roll = random.nextInt(diceImages.length);
+        dieRolls[index] = roll;
+        bonusDieRolls[index] = roll;
+        switch (roll) {
+            case 0 -> p.addCurrentScore(2);
+            case 1 -> {
+                moveDropletForward(p, 1);
+            }
+            case 2 -> p.addChipToBag(new Chip(ChipColor.ORANGE, 1));
+            case 3 -> p.addRubies(1);
+            case 4 -> p.addCurrentScore(1);
+        }
+    }
+
+    private void nextBuyingPlayer() {
+        activeBuyer = -1;
+        selectedBook = null;
+        selectedColor = null;
+        selectedBookIndex = -1;
+        Arrays.fill(tierBoxes, null);
+        boolean allDone = true;
+        for (boolean done : buyingDone)
+            if (!done) allDone = false;
+        if (allDone) {
+            buyingFinished = true;
+            waitingForPurchase = false;
+            startFlaskRefill();
+        }
+    }
+
+    private void finishBuying() {
+        if (activeBuyer >= 0) {
+            buyingDone[activeBuyer] = true;
+            activeBuyer = -1;
+            selectedBook = null;
+            selectedColor = null;
+            selectedBookIndex = -1;
+            Arrays.fill(tierBoxes, null);
+        }
+        nextBuyingPlayer();
+    }
+
+    private void startFlaskRefill() {
+        waitingForRefill = true;
+        Arrays.fill(refillDone, false);
+        repaint();
+    }
+
+    private void refillChoice(int playerIndex, boolean yes) {
+        if (!waitingForRefill || refillDone[playerIndex])
+            return;
+        Player p = g.getPlayers().get(playerIndex);
+        if (yes && !p.isFlaskFull() && p.spendRubies(2))
+            p.refillFlask();
+        refillDone[playerIndex] = true;
+        if (allRefillDone()) {
+        }
+    }
+
+    private void chooseBook(int index) {
+        if (activeBuyer < 0 || index < 0 || index >= books.size() || buysMade[activeBuyer] >= 2)
+            return;
+        ChipColor[] colors = {ChipColor.ORANGE, ChipColor.BLUE, ChipColor.RED, ChipColor.BLACK, ChipColor.GREEN};
+        ChipColor color = colors[index];
+        if (boughtColors[activeBuyer].contains(color))
+            return;
+        selectedColor = color;
+        selectedBookIndex = index;
+        selectedBook = new IngredientBook(g.getSet(), color, books.get(index));
+        Rectangle b = bookBox[index];
+        int count = getTierCount(color);
+        int leftWidth = b.width / 2 - 12;
+        for (int i = 0; i < tierBoxes.length; i++) {
+            if (i < count) {
+                int w = leftWidth / count;
+                tierBoxes[i] = new Rectangle(b.x + 8 + i * w, b.y + 10, w, b.height - 20);
+            } else tierBoxes[i] = null;
+        }
+    }
+
+    private void selectChipValue(int index) {
+        if (activeBuyer < 0 || selectedBook == null || index < 0 || index >= getTierCount(selectedColor))
+            return;
+        int value = selectedColor == ChipColor.ORANGE || selectedColor == ChipColor.BLACK
+                ? 1 : (index == 0 ? 1 : index == 1 ? 2 : 4);
+        int cost = selectedBook.getCost(index);
+        if (cost < 0 || cost > playerCoins[activeBuyer])
+            return;
+        Player p = g.getPlayers().get(activeBuyer);
+        p.addChipToBag(new Chip(selectedColor, value));
+        playerCoins[activeBuyer] -= cost;
+        boughtColors[activeBuyer].add(selectedColor);
+        buysMade[activeBuyer]++;
+        selectedBook = null;
+        selectedColor = null;
+        selectedBookIndex = -1;
+        Arrays.fill(tierBoxes, null);
+        if (buysMade[activeBuyer] >= 2)
+            finishBuying();
+    }
+
+    private void handleYesNo(int playerIndex, boolean yes) {
+        if (waitingForFlask && pendingChipPlayer == playerIndex) {
+            Player p = g.getPlayers().get(playerIndex);
+            if (yes) {
+                p.useFlask();
+                p.getBag().returnChip(pendingChip);
+            } else {
+                g.handleDraw(playerIndex, pendingChip);
+                checkAllDone();
+            }
+            pendingChip = null;
+            pendingChipPlayer = -1;
+            waitingForFlask = false;
+        } else if (waitingForExplosionChoice && evalPlayer == playerIndex) {
+            chooseExplosionReward(yes);
+        } else if (waitingForRefill && !refillDone[playerIndex]) {
+            refillChoice(playerIndex, yes);
+        } else if (waitingForPurchase && activeBuyer == playerIndex) {
+            if (yes && selectedBook != null) {
+                for (int i = 0; i < getTierCount(selectedColor); i++) {
+                    if (selectedBook.getCost(i) <= playerCoins[activeBuyer]) {
+                        selectChipValue(i);
+                        break;
+                    }
+                }
+            } else if (!yes) {
+                if (selectedBook != null) {
+                    selectedBook = null;
+                    selectedColor = null;
+                    selectedBookIndex = -1;
+                    Arrays.fill(tierBoxes, null);
+                } else {
+                    finishBuying();
+                }
+            }
+        } else if (waitingForPurchase && activeBuyer < 0 && yes && !buyingDone[playerIndex]) {
+            activeBuyer = playerIndex;
+        } else if (waitingForPurchase && activeBuyer < 0 && !yes && !buyingDone[playerIndex]) {
+            buyingDone[playerIndex] = true;
+            nextBuyingPlayer();
+        }
     }
 
     // ---------------------------------------------------------------- mouse and keys
     @Override
     public void mouseClicked(MouseEvent e) {
-        if (e.getButton()!=MouseEvent.BUTTON1)
+        if (e.getButton() != MouseEvent.BUTTON1)
             return;
         requestFocusInWindow();
-        // change the click into 1920x1080 numbers
         int x = e.getX() * ART_WIDTH / getWidth();
         int y = e.getY() * ART_HEIGHT / getHeight();
         setupBoxes();
-        ArrayList<Player> players = g.getPlayers();
 
-        if (instruction.contains(x, y)) {
+        if (waitingForFlask) {
+            int i = pendingChipPlayer;
+            if (flaskYesBox[i].contains(x, y))
+                handleYesNo(i, true);
+            else if (flaskNoBox[i].contains(x, y))
+                handleYesNo(i, false);
+        } else if (waitingForRefill) {
+            for (int i = 0; i < numPlayers; i++) {
+                if (!refillDone[i] && flaskYesBox[i].contains(x, y))
+                    handleYesNo(i, true);
+                else if (!refillDone[i] && flaskNoBox[i].contains(x, y))
+                    handleYesNo(i, false);
+            }
+        } else if (waitingForExplosionChoice) {
+            int i = evalPlayer;
+            if (keepVPBox[i].contains(x, y))
+                handleYesNo(i, true);
+            else if (keepCoinsBox[i].contains(x, y))
+                handleYesNo(i, false);
+        } else if (waitingForPurchase && !buyingFinished) {
+            if (activeBuyer < 0) {
+                for (int i = 0; i < numPlayers; i++) {
+                    if (!buyingDone[i] && (buyYesBox[i].contains(x, y) || buyBox[i].contains(x, y))) {
+                        activeBuyer = i;
+                        break;
+                    }
+                }
+            } else if (selectedBook == null) {
+                if (buyBox[activeBuyer].contains(x, y)) {
+                    finishBuying();
+                } else {
+                    for (int i = 0; i < bookBox.length; i++) {
+                        if (bookBox[i].contains(x, y)) {
+                            chooseBook(i);
+                            break;
+                        }
+                    }
+                }
+            } else {
+                for (int i = 0; i < tierBoxes.length; i++) {
+                    if (tierBoxes[i] != null && tierBoxes[i].contains(x, y)) {
+                        selectChipValue(i);
+                        break;
+                    }
+                }
+            }
+        } else if (instruction.contains(x, y)) {
             showInstructionsPanel(true);
         } else if (scoreboard.contains(x, y)) {
             showScoringTrackPanel();
         } else if ((fortune.contains(x, y) || scroll.contains(x, y)) && g.getCurrentFortune() == null) {
             g.drawFortune();
-        } else {
-            for (int i = 0; i < players.size(); i++) {
-                Player p = players.get(i);
+            g.setPhase(QuacksGame.Phase.POTION);
+        } else if (g.getPhase() == QuacksGame.Phase.POTION) {
+            for (int i = 0; i < g.getPlayers().size(); i++) {
+                Player p = g.getPlayers().get(i);
                 if (drawBox[i].contains(x, y) && canDraw(p))
                     drawChip(p, i);
                 else if (stopBox[i].contains(x, y) && canStop(p))
@@ -454,13 +1013,18 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     // every player has their own keys, look at DRAW_KEYS and STOP_KEYS
     @Override
     public void keyPressed(KeyEvent e) {
-        ArrayList<Player> players = g.getPlayers();
-        for (int i = 0; i < players.size(); i++) {
-            Player p = players.get(i);
-            if (e.getKeyCode() == DRAW_KEYS[i] && canDraw(p))
-                drawChip(p, i);
-            else if (e.getKeyCode() == STOP_KEYS[i] && canStop(p))
-                stopPlayer(p);
+        for (int i = 0; i < g.getPlayers().size(); i++) {
+            if (e.getKeyCode() == DRAW_KEYS[i]) {
+                if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase || waitingForRefill)
+                    handleYesNo(i, true);
+                else if (canDraw(g.getPlayers().get(i)))
+                    drawChip(g.getPlayers().get(i), i);
+            } else if (e.getKeyCode() == STOP_KEYS[i]) {
+                if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase || waitingForRefill)
+                    handleYesNo(i, false);
+                else if (canStop(g.getPlayers().get(i)))
+                    stopPlayer(g.getPlayers().get(i));
+            }
         }
         repaint();
     }
