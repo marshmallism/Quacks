@@ -17,6 +17,7 @@ public class ScoringTrackPanel extends JPanel implements MouseListener {
 
     public ScoringTrackPanel(int p) {
         String[] s = {"blue", "gold", "green", "red"};
+        positions = new int[p];
         markers = new BufferedImage[p];
         try {
             for (int i = 0; i < p; i++) {
@@ -30,6 +31,14 @@ public class ScoringTrackPanel extends JPanel implements MouseListener {
     }
     public void paint(Graphics g) {
         g.drawImage(track, 0, 0, getWidth(), getHeight(), null);
+    }
+    public void nextTurn() {
+        turn++;
+    }
+    public void updatePositions(int[] arr) {
+        for (int i = 0; i < positions.length; i++) {
+            positions[i] += arr[i];
+        }
     }
     @Override
     public void mouseClicked(MouseEvent e) {
