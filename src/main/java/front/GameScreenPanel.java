@@ -1210,7 +1210,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         } else if (instruction.contains(x, y)) {
             showInstructionsPanel(true);
         } else if (scoreboard.contains(x, y)) {
-            showScoringTrackPanel();
+            showScoringTrackPanel(numPlayers);
         } else if ((fortune.contains(x, y) || scroll.contains(x, y)) && g.getCurrentFortune() == null) {
             g.drawFortune();
             g.setPhase(QuacksGame.Phase.POTION);

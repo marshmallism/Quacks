@@ -12,9 +12,9 @@ public class QuacksRunner {
 
     public static GameScreenPanel gameScreen;
     public static ShopPanel shopPanel;
+    public static ScoringTrackPanel scoringPanel;
 
     public static final InstructionsPanel instructionsPanel = new InstructionsPanel();
-    public static final ScoringTrackPanel scoringPanel = new ScoringTrackPanel();
     public static final StartScreenPanel startScreen = new StartScreenPanel();
     public static final PlayerPanel playerPanel = new PlayerPanel();
 
@@ -93,5 +93,8 @@ public class QuacksRunner {
         else showStartScreen();
     }
 
-    public static void showScoringTrackPanel() { show(scoringPanel); }
+    public static void showScoringTrackPanel(int numPlayers) {
+        scoringPanel = new ScoringTrackPanel(numPlayers);
+        show(scoringPanel);
+    }
 }
