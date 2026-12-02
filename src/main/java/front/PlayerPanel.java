@@ -19,15 +19,14 @@ public class PlayerPanel extends JPanel implements MouseListener {
     Font fancy;
     String state = "players";
 
-    // Clickable boxes (x, y, width, height)
-    private static final Rectangle TW0_PLAYERS = new Rectangle(320, 618, 275, 135);
-    private static final Rectangle THREE_PLAYERS = new Rectangle(823, 618, 275, 135);
-    private static final Rectangle FOUR_PLAYERS = new Rectangle(1325, 618, 275, 135);
-    private static final Rectangle SET_ONE = new Rectangle(805, 510, 315, 75);
-    private static final Rectangle SET_TWO = new Rectangle(805, 611, 315, 72);
-    private static final Rectangle SET_THREE = new Rectangle(805, 713, 315, 72);
-    private static final Rectangle SET_FOUR = new Rectangle(805, 713, 315, 72);
-
+    // the scrolls are drawn in a row, so the click boxes are worked out the same way (count = how many scrolls on the screen)
+    private Rectangle scrollBox(int i, int count) {
+        int length = ART_WIDTH / 7;
+        int height = ART_HEIGHT / 8;
+        int xPadding = ART_WIDTH / 6;
+        int middlePadding = (ART_WIDTH - 2 * xPadding - length * count) / (count - 1);
+        return new Rectangle(length * i + middlePadding * i + xPadding, ART_HEIGHT / 7 * 4, length, height);
+    }
 
     public PlayerPanel() {
         images = new BufferedImage[3];
@@ -58,7 +57,7 @@ public class PlayerPanel extends JPanel implements MouseListener {
         g2d.setFont(fancy);
         FontMetrics metrics = g2d.getFontMetrics(fancy);
         if (state.equals("players")) {
-            g2d.drawImage(images[0], 0, 0, w, h, null);
+            g2d.drawImage(images[1], 0, 0, w, h, null);
             xPadding = w/6;
             middle = w - 2 * xPadding;
             middlePadding = (middle - scrollLength * 3) / 2;
@@ -70,7 +69,7 @@ public class PlayerPanel extends JPanel implements MouseListener {
                 g2d.drawString(text, x + scrollLength * i + middlePadding * i + xPadding, y + h / 7 * 4);
             }
         } else if (state.equals("set")) {
-            g2d.drawImage(images[1], 0, 0, w, h, null);
+            g2d.drawImage(images[0], 0, 0, w, h, null);
             xPadding = w/6;
             middle = w - 2 * xPadding;
             middlePadding = (middle - scrollLength * 4) / 3;
@@ -91,26 +90,22 @@ public class PlayerPanel extends JPanel implements MouseListener {
         int x = e.getX() * ART_WIDTH / getWidth();
         int y = e.getY() * ART_HEIGHT / getHeight();
         if (state.equals("players")) {
-            if (TW0_PLAYERS.contains(x, y)) {
-                numPlayers = 2;
-            } else if (THREE_PLAYERS.contains(x, y)) {
-                numPlayers = 3;
-            } else if (FOUR_PLAYERS.contains(x, y)) {
-                numPlayers = 4;
+            for (int i = 0; i < 3; i++) {
+                if (scrollBox(i, 3).contains(x, y)) {
+                    numPlayers = i + 2;
+                    state = "set";
+                }
             }
-            state = "set";
             repaint();
         } else if (state.equals("set")) {
-            if (SET_ONE.contains(x, y)) {
-                set = 1;
-            } else if (SET_TWO.contains(x, y)) {
-                set = 2;
-            } else if (SET_THREE.contains(x, y)) {
-                set = 3;
-            } else if (SET_FOUR.contains(x, y)) {
-                set = 4;
+            for (int i = 0; i < 4; i++) {
+                if (scrollBox(i, 4).contains(x, y)) {
+                    set = i + 1;
+                    state = "players";
+                    QuacksRunner.showGame(numPlayers, set);
+                }
             }
-            QuacksRunner.showGame(numPlayers, set);
+            repaint();
         }
     }
 

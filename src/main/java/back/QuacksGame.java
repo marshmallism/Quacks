@@ -85,6 +85,10 @@ public class QuacksGame {
     public ArrayList<Player> getPlayers() {
         return players;
     }
+
+    public IngredientsAndRubies getSupply() {
+        return supply;
+    }
     public Phase getPhase() {
         return phase;
     }

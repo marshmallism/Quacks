@@ -20,6 +20,36 @@ public class Player {
     private boolean recievesCoins;
     private Bag bag;
     private int set;
+    private int shopCoins;
+    private int chipsPurchased;
+
+    public int getShopCoins() {
+        return shopCoins;
+    }
+
+    public void setShopCoins(int coins) {
+        shopCoins = coins;
+    }
+
+    public boolean spendShopCoins(int amount) {
+        if (amount <= shopCoins) {
+            shopCoins -= amount;
+            return true;
+        }
+        return false;
+    }
+
+    public int getChipsPurchased() {
+        return chipsPurchased;
+    }
+
+    public void addPurchase() {
+        chipsPurchased++;
+    }
+
+    public void resetPurchases() {
+        chipsPurchased = 0;
+    }
 
     public Player(String name, int s) {
         this.name = name;

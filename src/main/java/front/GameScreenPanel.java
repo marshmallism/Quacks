@@ -69,7 +69,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     HashMap<String, BufferedImage> chipImages = new HashMap<>();
     // which gameImages spot has each players flask (red, yellow, blue, green)
     int[] flaskIndex = {4, 6, 1, 3};
-    Font font = new Font("Georgia", Font.BOLD, 20);
+    // One typography style is used for every label, phase title, prompt, and button.
+    private static final Font UI_FONT = new Font("Georgia", Font.BOLD, 20);
     int numPlayers;
 
     private int evalPlayer = 0;
@@ -81,6 +82,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private Rectangle[] coinBox;
     private Rectangle[] flaskYesBox;
     private Rectangle[] flaskNoBox;
+    private Rectangle[] dropletSpendBox;
+    private Rectangle[] flaskSpendBox;
+    private Rectangle[] skipRubyBox;
     private Rectangle[] keepVPBox;
     private Rectangle[] keepCoinsBox;
     private Rectangle[] valueBoxes = new Rectangle[3];
@@ -96,6 +100,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private boolean waitingForPurchase = false;
     private boolean buyingFinished = false;
     private boolean evaluationReadyForBuying = false;
+    private boolean shopOpened = false;
+    private final Rectangle goToShopButton = new Rectangle(730, 520, 460, 112);
+    private final Rectangle rubyContinueButton = new Rectangle(760, 520, 400, 112);
     private boolean[] buyingDone;
     private boolean[] rubyEarned;
     private boolean[] refillDone;
@@ -127,6 +134,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         coinBox = new Rectangle[numPlayers];
         flaskYesBox = new Rectangle[numPlayers];
         flaskNoBox = new Rectangle[numPlayers];
+        dropletSpendBox = new Rectangle[numPlayers];
+        flaskSpendBox = new Rectangle[numPlayers];
+        skipRubyBox = new Rectangle[numPlayers];
         keepVPBox = new Rectangle[numPlayers];
         keepCoinsBox = new Rectangle[numPlayers];
         diceImages = new BufferedImage[5];
@@ -252,6 +262,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             coinBox[i] = new Rectangle(bagBox[i].x + 70, bagBox[i].y + bh + 3, 27, 27);
             flaskYesBox[i] = new Rectangle(flaskBox[i].x - 8, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
             flaskNoBox[i] = new Rectangle(flaskBox[i].x + 43, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
+            dropletSpendBox[i] = new Rectangle(flaskBox[i].x - 34, flaskBox[i].y + flaskBox[i].height + 22, 53, 23);
+            flaskSpendBox[i] = new Rectangle(flaskBox[i].x + 21, flaskBox[i].y + flaskBox[i].height + 22, 53, 23);
+            skipRubyBox[i] = new Rectangle(flaskBox[i].x + 76, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
             keepVPBox[i] = new Rectangle(cauldronBox[i].x + (i % 2 == 0 ? 435 : -105), cauldronBox[i].y + 35, 90, 27);
             keepCoinsBox[i] = new Rectangle(keepVPBox[i].x, keepVPBox[i].y + 31, 90, 27);
         }
@@ -276,19 +289,34 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawFortune(g2);
         drawBuyingButtons(g2);
         drawPhaseChoices(g2);
+        drawShopPrompt(g2);
+        drawRubyContinue(g2);
     }
 
     // round box and the instruction/scoreboard image
     private void drawTop(Graphics2D g2) {
         g2.setPaint(new GradientPaint(0, 42, new Color(98, 54, 26), 0, 105, new Color(66, 35, 15)));
-        g2.fillRoundRect(82, 42, 205, 63, 18, 18);
+        g2.fillRoundRect(35, 35, 490, 88, 18, 18);
         g2.setPaint(null);
         g2.setStroke(new BasicStroke(2));
         g2.setColor(new Color(207, 168, 84));
-        g2.drawRoundRect(82, 42, 205, 63, 18, 18);
+        g2.drawRoundRect(35, 35, 490, 88, 18, 18);
         g2.setStroke(new BasicStroke(1));
-        drawText(g2, "ROUND " + Math.min(g.getRound(), 9) + " / 9", 184, 72, 160, 30, new Color(248, 228, 170));
-        drawText(g2, "Fortune Teller Event", 184, 94, 137, 15, new Color(238, 218, 168));
+        drawText(g2, "ROUND " + Math.min(g.getRound(), 9) + " / 9", 280, 68, 420, 27, new Color(248, 228, 170));
+        String phaseTitle;
+        switch (g.getPhase()) {
+            case FORTUNE -> phaseTitle = "FORTUNE CARD PHASE";
+            case POTION -> phaseTitle = "BREWING PHASE";
+            case EVALUATION -> {
+                if (waitingForExplosionChoice) phaseTitle = "EXPLOSION REWARD";
+                else if (waitingForRefill) phaseTitle = "SPEND RUBIES";
+                else if (evaluationReadyForBuying) phaseTitle = "BUYING PHASE";
+                else phaseTitle = "EVALUATION: BONUS DIE / CHIP ACTIONS / RUBIES / VP";
+            }
+            case END -> phaseTitle = "GAME OVER";
+            default -> phaseTitle = "";
+        }
+        drawText(g2, phaseTitle, 280, 101, 455, 20, new Color(255, 226, 164));
 
         g2.drawImage(instructionScoreboardPlank, 590, 0, 757, 155, null);
     }
@@ -305,6 +333,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             Player p = players.get(i);
             Rectangle c = cauldronBox[i];
             g2.drawImage(gameImages[7], c.x, c.y, c.width, c.height, null);
+            drawEvaluationHighlight(g2, i, c);
 
             int size = c.width * 65 / 1000;
             for (PlacedChip pc : p.getPot().getPlacedChips()) {
@@ -333,36 +362,44 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 g2.fillRoundRect(stopBox[i].x, stopBox[i].y, stopBox[i].width, stopBox[i].height, 8, 8);
 
             drawText(g2, KeyEvent.getKeyText(DRAW_KEYS[i]) + " = YES   " + KeyEvent.getKeyText(STOP_KEYS[i]) + " = NO",
-                    bagBox[i].x + bagBox[i].width / 2, bagBox[i].y + bagBox[i].height + 24, 150, 16, new Color(58, 34, 14));
+                    bagBox[i].x + bagBox[i].width / 2, bagBox[i].y + bagBox[i].height + 25, 150, 19, new Color(42, 23, 9));
 
             if (!p.isFlaskFull() && !waitingForRefill)
                 drawText(g2, "FLASK EMPTY", flaskBox[i].x + flaskBox[i].width / 2,
-                        flaskBox[i].y + flaskBox[i].height + 18, 115, 15, new Color(105, 35, 20));
+                        flaskBox[i].y + flaskBox[i].height + 19, 115, 18, new Color(105, 35, 20));
 
             if (waitingForFlask && pendingChipPlayer == i) {
                 drawText(g2, "USE FLASK?", flaskBox[i].x + flaskBox[i].width / 2,
-                        flaskBox[i].y + flaskBox[i].height + 17, 100, 15, new Color(45, 25, 10));
+                        flaskBox[i].y + flaskBox[i].height + 18, 100, 18, new Color(45, 25, 10));
                 drawSmallButton(g2, flaskYesBox[i], "YES", new Color(55, 86, 43));
                 drawSmallButton(g2, flaskNoBox[i], "NO", new Color(95, 45, 30));
             }
             if (waitingForRefill && !refillDone[i]) {
-                drawText(g2, "SPEND 2 RUBIES TO REFILL?", flaskBox[i].x + flaskBox[i].width / 2,
-                        flaskBox[i].y + flaskBox[i].height + 17, 190, 13, new Color(45, 25, 10));
-                drawSmallButton(g2, flaskYesBox[i], "YES", new Color(55, 86, 43));
-                drawSmallButton(g2, flaskNoBox[i], "NO", new Color(95, 45, 30));
+                drawText(g2, "SPEND 2 RUBIES?", flaskBox[i].x + flaskBox[i].width / 2,
+                        flaskBox[i].y + flaskBox[i].height + 18, 150, 16, new Color(45, 25, 10));
+                if (p.getDropletPos() < 53)
+                    drawSmallButton(g2, dropletSpendBox[i], "DROPLET", new Color(55, 86, 43));
+                if (!p.isFlaskFull())
+                    drawSmallButton(g2, flaskSpendBox[i], "FLASK", new Color(75, 85, 125));
+                drawSmallButton(g2, skipRubyBox[i], "SKIP", new Color(95, 45, 30));
             }
 
             if (dieRolls[i] >= 0)
                 g2.drawImage(diceImages[dieRolls[i]], c.x + c.width - 95, c.y + 12, 75, 75, null);
             if (p.isExploded() || p.getPot().isExploded()) {
+                // Keep the explosion visible without covering the chips or nearby players.
                 BufferedImage boom = gameImages[2];
-                int ew = c.width * 89 / 100;
-                int eh = ew * 3 / 4;
-                int boomY = c.y - eh * 55 / 100;
-                if (i >= 2)
-                    boomY += 105;
-                g2.drawImage(boom, Math.min(c.x + c.width * 7 / 100, ART_WIDTH - 30 - ew),
-                        Math.max(0, boomY), ew, eh, null);
+                if (boom != null) {
+                    int maxW = c.width * 58 / 100;
+                    int maxH = c.height * 54 / 100;
+                    double scale = Math.min(maxW / (double) boom.getWidth(),
+                            maxH / (double) boom.getHeight());
+                    int ew = Math.max(1, (int) Math.round(boom.getWidth() * scale));
+                    int eh = Math.max(1, (int) Math.round(boom.getHeight() * scale));
+                    int boomX = c.x + (c.width - ew) / 2;
+                    int boomY = c.y + (c.height - eh) / 2;
+                    g2.drawImage(boom, boomX, boomY, ew, eh, null);
+                }
             }
 
             if (rubyEarned[i])
@@ -395,13 +432,18 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawText(g2, "TO REVEAL FORTUNE", 980, 1049, 193, 27, new Color(35, 22, 10));
     }
 
+    // ---- little drawing helpers
     // writes text centered on x, bottom at y, squished or stretched to fit the width
     private void drawText(Graphics2D g2, String text, int x, int y, int width, int size, Color color) {
-        Font f = font.deriveFont((float) size);
-        double sx = (double) width / getFontMetrics(f).stringWidth(text);
-        g2.setFont(f.deriveFont(java.awt.geom.AffineTransform.getScaleInstance(sx, 1)));
+        Font f = UI_FONT.deriveFont((float) size);
+        FontMetrics metrics = g2.getFontMetrics(f);
+        int measuredWidth = Math.max(1, metrics.stringWidth(text));
+        double sx = Math.min(1.0, (double) width / measuredWidth);
+        Font fitted = f.deriveFont(java.awt.geom.AffineTransform.getScaleInstance(sx, 1.0));
+        g2.setFont(fitted);
         g2.setColor(color);
-        g2.drawString(text, x - g2.getFontMetrics().stringWidth(text) / 2, y);
+        FontMetrics fittedMetrics = g2.getFontMetrics();
+        g2.drawString(text, x - fittedMetrics.stringWidth(text) / 2, y);
     }
 
     // draws a picture inside a box without stretching it weird
@@ -482,6 +524,103 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         }
     }
 
+    private void drawShopPrompt(Graphics2D g2) {
+        if (!evaluationReadyForBuying || shopOpened || waitingForExplosionChoice) return;
+        drawText(g2, "SCORING COMPLETE", 960, 485, 650, 34, new Color(255, 230, 180));
+
+        Rectangle b = goToShopButton;
+        // A substantial walnut-and-brass plaque: it reads as part of the board,
+        // not as a generic Swing button or an oversized scroll graphic.
+        g2.setColor(new Color(20, 12, 6, 105));
+        g2.fillRoundRect(b.x + 5, b.y + 7, b.width, b.height, 24, 24);
+        g2.setPaint(new GradientPaint(b.x, b.y, new Color(151, 101, 49),
+                b.x, b.y + b.height, new Color(75, 39, 17)));
+        g2.fillRoundRect(b.x, b.y, b.width, b.height, 24, 24);
+        g2.setPaint(null);
+        g2.setStroke(new BasicStroke(4f));
+        g2.setColor(new Color(225, 184, 105));
+        g2.drawRoundRect(b.x + 2, b.y + 2, b.width - 4, b.height - 4, 21, 21);
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.setColor(new Color(255, 231, 179, 150));
+        g2.drawRoundRect(b.x + 9, b.y + 9, b.width - 18, b.height - 18, 16, 16);
+        g2.setStroke(new BasicStroke(1f));
+
+        // Small ornamental divider and clear two-line call to action.
+        g2.setColor(new Color(226, 187, 119, 190));
+        g2.fillOval(b.x + 29, b.y + 39, 9, 9);
+        g2.fillOval(b.x + b.width - 38, b.y + 39, 9, 9);
+        drawText(g2, "ENTER THE SHOP", b.x + b.width / 2, b.y + 53,
+                b.width - 75, 28, new Color(255, 239, 203));
+        drawText(g2, "PURCHASE INGREDIENTS", b.x + b.width / 2, b.y + 81,
+                b.width - 90, 14, new Color(239, 211, 161));
+    }
+
+    // A soft player-colour wash identifies the active evaluation player.
+    // There is deliberately no outline or border.
+    private void drawEvaluationHighlight(Graphics2D g2, int playerIndex, Rectangle cauldron) {
+        if (g.getPhase() != QuacksGame.Phase.EVALUATION) return;
+        boolean active = (waitingForExplosionChoice && evalPlayer == playerIndex)
+                || (waitingForRefill && !refillDone[playerIndex]);
+        if (!active) return;
+
+        Composite oldComposite = g2.getComposite();
+        Color oldColor = g2.getColor();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.25f));
+        g2.setColor(playerColor(playerIndex));
+        g2.fillRoundRect(cauldron.x, cauldron.y, cauldron.width, cauldron.height, 20, 20);
+        g2.setComposite(oldComposite);
+        g2.setColor(oldColor);
+    }
+
+    // If nobody has at least two rubies, still show the final evaluation phase
+    // and let the user explicitly continue instead of silently skipping it.
+    private void drawRubyContinue(Graphics2D g2) {
+        if (!waitingForRefill || !allRefillDone()) return;
+        drawText(g2, "SPEND RUBIES", 960, 485, 650, 34, new Color(255, 230, 180));
+        if (scrollImage != null)
+            g2.drawImage(scrollImage, rubyContinueButton.x, rubyContinueButton.y,
+                    rubyContinueButton.width, rubyContinueButton.height, null);
+        drawText(g2, "CONTINUE TO NEXT ROUND", rubyContinueButton.x + rubyContinueButton.width / 2,
+                rubyContinueButton.y + 68, rubyContinueButton.width - 35, 21, new Color(75, 42, 20));
+    }
+
+    private void openShop() {
+        if (shopOpened || !evaluationReadyForBuying) return;
+        shopOpened = true;
+        repaint();
+
+        QuacksRunner.showShop(
+                g,
+                player -> {
+                    int index = g.getPlayers().indexOf(player);
+                    return index < 0 ? 0 : playerCoins[index];
+                },
+                (player, color, value) -> {
+                    int index = g.getPlayers().indexOf(player);
+                    if (index < 0) return false;
+                    int cost = g.getSupply().getCost(color, value);
+                    if (cost < 0 || cost > playerCoins[index]) return false;
+                    Chip chip = g.getSupply().takeIngredient(color, value);
+                    if (chip == null) return false;
+                    player.addChipToBag(chip);
+                    playerCoins[index] -= cost;
+                    return true;
+                },
+                this::completeShopping
+        );
+    }
+
+    // Called by QuacksRunner only after every player has finished in ShopPanel.
+    // Shopping is followed by the final evaluation step: spending rubies.
+    private void completeShopping() {
+        buyingFinished = true;
+        evaluationReadyForBuying = false;
+        waitingForPurchase = false;
+        shopOpened = false;
+        startFlaskRefill();
+        repaint();
+    }
+
     private void drawPhaseChoices(Graphics2D g2) {
         if (!waitingForPurchase || activeBuyer < 0 || selectedBook == null)
             return;
@@ -530,16 +669,23 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawText(g2, message, 960, 475, 700, 25, new Color(255, 245, 220));
     }
 
-    private void drawChoice(Graphics2D g2, Rectangle b, String text, Color color) {
-        g2.setPaint(new GradientPaint(b.x, b.y, color.brighter(), b.x, b.y + b.height, color.darker()));
-        g2.fillRoundRect(b.x, b.y, b.width, b.height, 15, 15);
+    private void drawChoice(Graphics2D g2, Rectangle b, String text, Color accent) {
+        // Larger parchment-and-walnut button, matching the game's wooden board.
+        g2.setColor(new Color(35, 18, 8, 85));
+        g2.fillRoundRect(b.x + 3, b.y + 5, b.width, b.height, 18, 18);
+        Color warm = blend(new Color(112, 66, 31), accent, 0.24f);
+        Color dark = blend(new Color(67, 36, 17), accent, 0.18f);
+        g2.setPaint(new GradientPaint(b.x, b.y, warm.brighter(), b.x, b.y + b.height, dark));
+        g2.fillRoundRect(b.x, b.y, b.width, b.height, 18, 18);
         g2.setPaint(null);
-        g2.setColor(new Color(226, 190, 120));
-        g2.setStroke(new BasicStroke(3));
-        g2.drawRoundRect(b.x, b.y, b.width, b.height, 15, 15);
-        g2.setStroke(new BasicStroke(1));
-        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + 10,
-                b.width - 12, 20, new Color(255, 239, 200));
+        g2.setColor(new Color(239, 207, 145));
+        g2.setStroke(new BasicStroke(3f));
+        g2.drawRoundRect(b.x + 1, b.y + 1, b.width - 2, b.height - 2, 18, 18);
+        g2.setColor(new Color(255, 239, 199, 105));
+        g2.drawRoundRect(b.x + 5, b.y + 5, b.width - 10, b.height - 10, 13, 13);
+        g2.setStroke(new BasicStroke(1f));
+        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + 8,
+                b.width - 18, 20, new Color(255, 242, 211));
     }
 
     private Color playerColor(int i) {
@@ -548,15 +694,39 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         return colors[i % colors.length];
     }
 
-    private void drawSmallButton(Graphics2D g2, Rectangle b, String text, Color color) {
-        g2.setColor(new Color(52, 28, 15));
-        g2.fillRoundRect(b.x, b.y, b.width, b.height, 7, 7);
-        g2.setColor(new Color(218, 174, 91));
-        g2.setStroke(new BasicStroke(2));
-        g2.drawRoundRect(b.x, b.y, b.width, b.height, 7, 7);
-        g2.setStroke(new BasicStroke(1));
-        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + 5,
-                b.width - 8, 13, new Color(255, 231, 177));
+    private void drawSmallButton(Graphics2D g2, Rectangle b, String text, Color accent) {
+        if (b == null || b.width <= 0 || b.height <= 0) return;
+        int arc = Math.min(11, Math.max(6, b.height / 2));
+
+        // Soft shadow gives the control a raised, physical-board feel.
+        g2.setColor(new Color(20, 10, 4, 125));
+        g2.fillRoundRect(b.x + 2, b.y + 3, b.width, b.height, arc, arc);
+
+        // Warm wood base with only a restrained tint from the action color.
+        Color top = blend(new Color(174, 119, 61), accent, 0.28f);
+        Color bottom = blend(new Color(65, 34, 16), accent, 0.24f);
+        g2.setPaint(new GradientPaint(b.x, b.y, top, b.x, b.y + b.height, bottom));
+        g2.fillRoundRect(b.x, b.y, b.width, b.height, arc, arc);
+        g2.setPaint(null);
+
+        g2.setColor(new Color(255, 224, 158));
+        g2.setStroke(new BasicStroke(2.4f));
+        g2.drawRoundRect(b.x, b.y, b.width - 1, b.height - 1, arc, arc);
+        g2.setColor(new Color(255, 248, 224, 175));
+        g2.drawLine(b.x + 5, b.y + 3, b.x + b.width - 6, b.y + 3);
+        g2.setStroke(new BasicStroke(1f));
+
+        int textSize = b.height <= 24 ? 13 : b.height <= 30 ? 14 : 16;
+        drawText(g2, text, b.x + b.width / 2, b.y + b.height / 2 + textSize / 3,
+                b.width - 7, textSize, new Color(255, 250, 232));
+    }
+
+    private Color blend(Color base, Color tint, float amount) {
+        float inverse = 1f - amount;
+        return new Color(
+                Math.min(255, Math.round(base.getRed() * inverse + tint.getRed() * amount)),
+                Math.min(255, Math.round(base.getGreen() * inverse + tint.getGreen() * amount)),
+                Math.min(255, Math.round(base.getBlue() * inverse + tint.getBlue() * amount)));
     }
 
     private int getTierCount(ChipColor color) {
@@ -596,6 +766,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         g.setPhase(QuacksGame.Phase.EVALUATION);
         buyingFinished = false;
         evaluationReadyForBuying = false;
+        shopOpened = false;
         waitingForPurchase = false;
         waitingForExplosionChoice = false;
         waitingForRefill = false;
@@ -830,19 +1001,61 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     private void startFlaskRefill() {
         waitingForRefill = true;
-        Arrays.fill(refillDone, false);
+        for (int i = 0; i < numPlayers; i++) {
+            Player p = g.getPlayers().get(i);
+            // Even with a full flask, a player may spend 2 rubies to move the droplet.
+            refillDone[i] = p.getRubies() < 2;
+        }
+        // Keep the Spend Rubies phase visible even when nobody can afford an action.
+        // In that case the player can press the scroll-style Continue button.
         repaint();
     }
 
-    private void refillChoice(int playerIndex, boolean yes) {
-        if (!waitingForRefill || refillDone[playerIndex])
+    // choice: 0 = move droplet, 1 = refill flask, 2 = spend nothing
+    private void refillChoice(int playerIndex, int choice) {
+        if (!waitingForRefill || playerIndex < 0 || playerIndex >= numPlayers || refillDone[playerIndex])
             return;
         Player p = g.getPlayers().get(playerIndex);
-        if (yes && !p.isFlaskFull() && p.spendRubies(2))
+        if (choice == 0 && p.getDropletPos() < 53 && p.spendRubies(2)) {
+            moveDropletForward(p, 1);
+        } else if (choice == 1 && !p.isFlaskFull() && p.spendRubies(2)) {
             p.refillFlask();
-        refillDone[playerIndex] = true;
-        if (allRefillDone()) {
         }
+        // Choosing SKIP, or lacking enough rubies, ends this player's choice.
+        refillDone[playerIndex] = true;
+        if (allRefillDone()) finishRound();
+        repaint();
+    }
+
+    private void finishRound() {
+        waitingForRefill = false;
+        g.startNewRound();
+        if (g.getPhase() == QuacksGame.Phase.END) {
+            screenPrompt = "GAME OVER";
+            repaint();
+            return;
+        }
+        Arrays.fill(dieRolls, -1);
+        Arrays.fill(bonusDieRolls, -1);
+        Arrays.fill(evaluated, false);
+        Arrays.fill(buyingDone, false);
+        Arrays.fill(refillDone, false);
+        Arrays.fill(rubyEarned, false);
+        Arrays.fill(playerCoins, 0);
+        Arrays.fill(buysMade, 0);
+        for (HashSet<ChipColor> colors : boughtColors) colors.clear();
+        evalPlayer = 0;
+        pendingChip = null;
+        pendingChipPlayer = -1;
+        waitingForFlask = false;
+        waitingForExplosionChoice = false;
+        waitingForPurchase = false;
+        evaluationReadyForBuying = false;
+        buyingFinished = false;
+        shopOpened = false;
+        activeBuyer = -1;
+        screenPrompt = "New round! Click the Fortune card.";
+        repaint();
     }
 
     private void chooseBook(int index) {
@@ -903,7 +1116,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         } else if (waitingForExplosionChoice && evalPlayer == playerIndex) {
             chooseExplosionReward(yes);
         } else if (waitingForRefill && !refillDone[playerIndex]) {
-            refillChoice(playerIndex, yes);
+            refillChoice(playerIndex, yes ? 0 : 2);
         } else if (waitingForPurchase && activeBuyer == playerIndex) {
             if (yes && selectedBook != null) {
                 for (int i = 0; i < getTierCount(selectedColor); i++) {
@@ -931,27 +1144,35 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     }
 
     // ---------------------------------------------------------------- mouse and keys
-    @Override
-    public void mouseClicked(MouseEvent e) {
+    private void handleMouseAction(MouseEvent e) {
         if (e.getButton() != MouseEvent.BUTTON1)
             return;
         requestFocusInWindow();
+        if (getWidth() <= 0 || getHeight() <= 0) return;
         int x = e.getX() * ART_WIDTH / getWidth();
         int y = e.getY() * ART_HEIGHT / getHeight();
         setupBoxes();
 
-        if (waitingForFlask) {
+        if (evaluationReadyForBuying && !shopOpened && goToShopButton.contains(x, y)) {
+            openShop();
+        } else if (waitingForFlask) {
             int i = pendingChipPlayer;
             if (flaskYesBox[i].contains(x, y))
                 handleYesNo(i, true);
             else if (flaskNoBox[i].contains(x, y))
                 handleYesNo(i, false);
         } else if (waitingForRefill) {
+            if (allRefillDone() && rubyContinueButton.contains(x, y)) {
+                finishRound();
+            }
             for (int i = 0; i < numPlayers; i++) {
-                if (!refillDone[i] && flaskYesBox[i].contains(x, y))
-                    handleYesNo(i, true);
-                else if (!refillDone[i] && flaskNoBox[i].contains(x, y))
-                    handleYesNo(i, false);
+                if (refillDone[i]) continue;
+                if (dropletSpendBox[i].contains(x, y) && g.getPlayers().get(i).getDropletPos() < 53)
+                    refillChoice(i, 0);
+                else if (flaskSpendBox[i].contains(x, y) && !g.getPlayers().get(i).isFlaskFull())
+                    refillChoice(i, 1);
+                else if (skipRubyBox[i].contains(x, y))
+                    refillChoice(i, 2);
             }
         } else if (waitingForExplosionChoice) {
             int i = evalPlayer;
@@ -1035,8 +1256,13 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     }
 
     @Override
-    public void mousePressed(MouseEvent e) {
+    public void mouseClicked(MouseEvent e) {
+        // Handled on mousePressed so clicks respond immediately and consistently.
+    }
 
+    @Override
+    public void mousePressed(MouseEvent e) {
+        handleMouseAction(e);
     }
 
     @Override

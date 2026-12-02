@@ -1,14 +1,18 @@
 package front;
 
+import back.*;
 import javax.swing.*;
 import java.awt.*;
 
-//notes for later, bugs noticed so far: when you stop you cant restart
 public class QuacksRunner {
+
     private static QuacksFrame frame;
     private static JPanel currentPanel = null;
     private static boolean instructionsFromGame = false;
+
     public static GameScreenPanel gameScreen;
+    public static ShopPanel shopPanel;
+
     public static final InstructionsPanel instructionsPanel = new InstructionsPanel();
     public static final ScoringTrackPanel scoringPanel = new ScoringTrackPanel();
     public static final StartScreenPanel startScreen = new StartScreenPanel();
@@ -22,31 +26,29 @@ public class QuacksRunner {
         });
     }
 
-    // Shows one panel and hides the rest
     private static void show(JPanel panel) {
-        if (currentPanel != null) {
-            currentPanel.setVisible(false);
-            frame.remove(currentPanel);
-        }
+        if (frame == null || panel == null) return;
+
+        // Replace the displayed panel completely. This avoids leaving an old
+        // panel layered underneath the new one when switching Game <-> Shop.
+        frame.getContentPane().removeAll();
         currentPanel = panel;
-        if (gameScreen != null)
-            gameScreen.setVisible(false);
-        instructionsPanel.setVisible(false);
-        scoringPanel.setVisible(false);
-        startScreen.setVisible(false);
 
-        panel.setBounds(0, 0, frame.getWidth(), frame.getHeight());
-        frame.add(panel, BorderLayout.CENTER);
+        panel.setBounds(0, 0, frame.getContentPane().getWidth(),
+                frame.getContentPane().getHeight());
+        frame.getContentPane().add(panel, BorderLayout.CENTER);
+
         panel.setVisible(true);
-        frame.revalidate();
-        frame.repaint();
+        frame.getContentPane().revalidate();
+        frame.getContentPane().repaint();
+
+        // Focus must be requested after Swing has attached the panel.
+        SwingUtilities.invokeLater(panel::requestFocusInWindow);
     }
 
-    public static void showStartScreen() {
-        show(startScreen);
-    }
+    public static void showStartScreen() { show(startScreen); }
+
     public static void showGame(int numPlayers, int set) {
-        // in case the select screen sends 0 when a click misses the buttons
         numPlayers = Math.max(2, Math.min(4, numPlayers));
         set = Math.max(1, Math.min(4, set));
         gameScreen = new GameScreenPanel(numPlayers, set);
@@ -54,15 +56,32 @@ public class QuacksRunner {
     }
 
     public static void showGameScreen() {
-        if (gameScreen != null)
-            show(gameScreen);
-        else
-            showStartScreen();
+        if (gameScreen != null) show(gameScreen);
+        else showStartScreen();
     }
-    public static void showPlayers() { show(playerPanel);}
-    public static void showInstructionsPanel() {
-        showInstructionsPanel(false);
+
+    public static void showShop(QuacksGame game,
+                                ShopPanel.CoinReader coinReader,
+                                ShopPanel.PurchaseHandler purchaseHandler,
+                                Runnable afterShop) {
+        if (game == null) return;
+
+        shopPanel = new ShopPanel(game, coinReader, purchaseHandler, () -> {
+            // Always return to the same GameScreenPanel instance. The callback
+            // completes the post-shopping rules before the panel is displayed.
+            try {
+                if (afterShop != null) afterShop.run();
+            } finally {
+                showGameScreen();
+            }
+        });
+        show(shopPanel);
     }
+
+    public static void showPlayers() { show(playerPanel); }
+
+    public static void showInstructionsPanel() { showInstructionsPanel(false); }
+
     public static void showInstructionsPanel(boolean fromGame) {
         instructionsFromGame = fromGame;
         instructionsPanel.resetPage();
@@ -70,12 +89,9 @@ public class QuacksRunner {
     }
 
     public static void returnFromInstructions() {
-        if (instructionsFromGame)
-            showGameScreen();
-        else
-            showStartScreen();
+        if (instructionsFromGame) showGameScreen();
+        else showStartScreen();
     }
-    public static void showScoringTrackPanel() {
-        show(scoringPanel);
-    }
+
+    public static void showScoringTrackPanel() { show(scoringPanel); }
 }

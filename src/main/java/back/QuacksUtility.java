@@ -3,6 +3,8 @@ import java.util.*;
 
 public class QuacksUtility
 {
+
+
     // figures out how many rat tails a trailing player gets compared to the leader
     // in the real game you count the actual rat-tail icons sitting on the scoring track between the two markers
     // example from the prospectus: 12 vp vs 19 vp had 3 rat tails between them
@@ -114,10 +116,9 @@ public class QuacksUtility
 
     // simple check: does this player have any coins from their scoring space this round?
     // actual buying also needs the right ingredient book to be unlocked and chips still left in the supply
-    public boolean canPurchaseChip(Player p)
-    {
-        if (p == null || p.getPot() == null) return false;
-        return p.getPot().getCoins() > 0;
+    public boolean canPurchaseChip(Player p) {
+        if (p == null) return false;
+        return p.getShopCoins() > 0;
     }
     // got rid of ingredient method cuz no ingredient class
 
@@ -169,4 +170,6 @@ public class QuacksUtility
             p.useFlask();
         }
     }
+
+
 }
