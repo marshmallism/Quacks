@@ -69,11 +69,18 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
         for (Player p : players) {
             purchases.put(p, 0);
             boughtColors.put(p, new HashSet<>());
+            if (coinReader.getCoins(p) <= 0) {
+                finishedPlayers.add(p);
+            }
         }
         loadImages();
         setFocusable(true);
         addKeyListener(this);
         addMouseListener(this);
+
+        if (finishedPlayers.size() == players.size()) {
+            SwingUtilities.invokeLater(this::finishShop);
+        }
     }
 
     private void loadImages() {
@@ -330,10 +337,24 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
             return;
         }
         if (purchaseHandler.purchase(selectedPlayer, color, value)) {
-            purchases.put(selectedPlayer, purchases.get(selectedPlayer) + 1);
+            int newPurchases = purchases.get(selectedPlayer) + 1;
+            purchases.put(selectedPlayer, newPurchases);
             boughtColors.get(selectedPlayer).add(color);
-            message = selectedPlayer.getName() + " bought " + color + " " + value + ".";
             selectedColor = null;
+
+            if (coinReader.getCoins(selectedPlayer) <= 0 || newPurchases >= 2) {
+                String name = selectedPlayer.getName();
+                finishedPlayers.add(selectedPlayer);
+                selectedPlayer = null;
+                message = name + " bought " + color + " " + value + " and finished shopping.";
+                repaint();
+                if (finishedPlayers.size() == players.size()) {
+                    finishShop();
+                }
+                return;
+            }
+
+            message = selectedPlayer.getName() + " bought " + color + " " + value + ".";
         } else {
             message = "Purchase could not be completed.";
         }
