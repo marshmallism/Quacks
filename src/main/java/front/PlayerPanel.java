@@ -31,8 +31,8 @@ public class PlayerPanel extends JPanel implements MouseListener {
     public PlayerPanel() {
         images = new BufferedImage[3];
         try {
-            images[0] = ImageIO.read(Objects.requireNonNull(PlayerPanel.class.getResource("/Background/HowManyPlayerScreen.png")));
-            images[1] = ImageIO.read(Objects.requireNonNull(PlayerPanel.class.getResource("/Background/SetScreen.png")));
+            images[0] = ImageIO.read(Objects.requireNonNull(PlayerPanel.class.getResource("/Background/SetScreen.png")));
+            images[1] = ImageIO.read(Objects.requireNonNull(PlayerPanel.class.getResource("/Background/HowManyPlayerScreen.png")));
             images[2] = ImageIO.read(Objects.requireNonNull(PlayerPanel.class.getResource("/Background/Scroll.png")));
             try (InputStream fontStream = Objects.requireNonNull(
                     PlayerPanel.class.getResourceAsStream("/Fonts/EFCO Brookshire.ttf"))) {
