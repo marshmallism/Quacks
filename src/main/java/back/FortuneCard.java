@@ -1,7 +1,7 @@
 package back;
 
 import java.awt.image.BufferedImage;
-import java.util.*;
+import java.util.Locale;
 
 public class FortuneCard {
     private final FortuneType type;
@@ -14,129 +14,60 @@ public class FortuneCard {
         this.image = image;
     }
 
-    public FortuneType getType() {
-        return type;
+    public FortuneType getType() { return type; }
+    public FortuneRule getRule() { return rule; }
+    public BufferedImage getImage() { return image; }
+    public boolean isImmediate() { return isPurple(); }
+    public boolean isPurple() { return type == FortuneType.PURPLE; }
+    public boolean isBlue() { return type == FortuneType.BLUE; }
+
+    public String getTitle() {
+        return switch (rule) {
+            case YOU_ONLY_GET_TO_CHOOSE_ONE -> "You Only Get to Choose One";
+            case BEGINNERS_BONUS -> "Beginner's Bonus";
+            case ITS_SHINING_EXTRA_BRIGHT -> "It's Shining Extra Bright";
+            default -> {
+                StringBuilder title = new StringBuilder();
+                for (String word : rule.name().toLowerCase(Locale.ROOT).split("_")) {
+                    if (!title.isEmpty()) title.append(' ');
+                    title.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+                }
+                yield title.toString();
+            }
+        };
     }
 
-    public FortuneRule getRule() {
-        return rule;
-    }
-
-    public BufferedImage getImage() {
-        return image;
-    }
-
-    // purple = happens right away, blue = lasts the whole round or triggers at the end
-    public boolean isImmediate() {
-        return type == FortuneType.PURPLE;
-    }
-
-    public boolean isPurple() {
-        return type == FortuneType.PURPLE;
-    }
-
-    public boolean isBlue() {
-        return type == FortuneType.BLUE;
-    }
-
-    // readable text so the UI or console can just print the card
     public String getDescription() {
-        switch (rule) {
-            // purple (immediate)
-            case A_GOOD_START:
-                return "Everyone rolls the bonus die once and gets the result.";
-            case AN_OPPORTUNISTIC_MOMENT:
-                return "Draw 4 chips. You can trade one for the next-higher value of the same color. If you can't, take a green 1. Put the rest back.";
-            case RAT_INFESTATION:
-                return "Double the number of rat tails everyone gets this round.";
-            case CHOOSE_WISELY:
-                return "Choose: take any one 4-chip OR gain 1 VP for each rat tail you'll get this round.";
-            case YOU_ONLY_GET_TO_CHOOSE_ONE:
-                return "Choose one: take 1 black chip, any one 2-chip, or 3 rubies.";
-            case ROLL_THE_DIE:
-                return "Everyone rolls the bonus die once.";
-            case BEGINNERS_BONUS:
-                return "Whoever has the fewest victory points gets a green 1-chip.";
-            case RATS_ARE_YOUR_FRIENDS:
-                return "Choose: use your rat stone normally, or skip 1–3 rat tails and take that many rubies instead.";
-            case WHEEL_AND_DEAL:
-                return "Everyone draws 5 chips. Lowest total gets a blue 2-chip. Everyone else gets 1 ruby. Put the drawn chips back.";
-            case LESS_IS_MORE:
-                return "Draw 4 chips. Trade one for the next-higher value of the same color if you can; otherwise take a green 1. Put the rest back.";
-            case JUST_IN_TIME:
-                return "Choose: take 4 victory points OR remove one white 1-chip from your bag.";
-            case THE_POT_IS_FILLING_UP:
-                return "Move your droplet 1 space forward.";
-            case CHARITY:
-                return "You may spend 1 ruby to take any one 1-chip (not purple or black).";
-
-            // blue (round-long / end of round)
-            case THE_POT_IS_FULL:
-                return "If your pot doesn't explode this round, gain 1 extra victory point.";
-            case WELL_STIRRED:
-                return "Once this round you may rearrange the chips already in your pot.";
-            case LIVING_IN_LUXURY:
-                return "If you land on a ruby space this round, take 2 rubies instead of 1.";
-            case A_SECOND_CHANCE:
-                return "Once this round you may draw an extra chip that doesn't count toward the explosion total.";
-            case STRONG_INGREDIENT:
-                return "Once this round you may draw a chip without placing it; its action doesn't trigger and it can't cause an explosion.";
-            case SEASONED_PERFECTLY:
-                return "Green chips score as if they were one value higher this round.";
-            case SCHADENFREUDE:
-                return "Whenever another player explodes this round, you gain 1 ruby.";
-            case ITS_SHINING_EXTRA_BRIGHT:
-                return "Ruby spaces also give you 1 extra victory point this round.";
-            case LUCKY_DEVIL:
-                return "If you explode this round you still get to roll the bonus die (if you would have qualified).";
-            case PUMPKIN_PATCH_PARTY:
-                return "Orange chips move one extra space this round.";
-            case MAGIC_POTION:
-                return "At the end of the round, if you didn't explode, move your droplet 1 space forward.";
-
-            default:
-                return rule.name();
-        }
-    }
-
-    // only the fully automatic purple effects live here
-    // anything that needs a player choice belongs in QuacksGame / the UI
-    public void applyImmediate(ArrayList<Player> players) {
-        if (!isImmediate() || players == null) return;
-
-        switch (rule) {
-            case THE_POT_IS_FILLING_UP:
-                for (Player p : players) {
-                    p.moveDroplet(1);
-                }
-                break;
-
-            case BEGINNERS_BONUS:
-                int lowest = Integer.MAX_VALUE;
-                for (Player p : players) {
-                    if (p.getTotalScore() < lowest) {
-                        lowest = p.getTotalScore();
-                    }
-                }
-                for (Player p : players) {
-                    if (p.getTotalScore() == lowest) {
-                        p.addChipToBag(new Chip(ChipColor.GREEN, 1));
-                    }
-                }
-                break;
-
-            case RAT_INFESTATION:
-                // game state should just double rat tails when it calculates them this round
-                break;
-
-            default:
-                // choice-based cards stay empty on purpose
-                break;
-        }
+        return switch (rule) {
+            case A_GOOD_START -> "Use your rat stone normally, or give up 1 to 3 rat tails for that many rubies.";
+            case AN_OPPORTUNISTIC_MOMENT -> "Draw 4 chips. If you have a ruby, you may exchange one drawn chip for the next value of the same color. If no trade is possible, take a green 1-chip. Return the other draws.";
+            case RAT_INFESTATION -> "Double everyone's rat tails this round.";
+            case CHOOSE_WISELY -> "Move your droplet 2 spaces or take a purple chip.";
+            case YOU_ONLY_GET_TO_CHOOSE_ONE -> "Take a black chip, any available 2-chip, or 3 rubies.";
+            case ROLL_THE_DIE -> "Everyone rolls the bonus die once and receives its reward.";
+            case BEGINNERS_BONUS -> "Each player tied for the fewest victory points receives a green 1-chip.";
+            case RATS_ARE_YOUR_FRIENDS -> "Take any available 4-chip or gain 1 victory point per rat tail you receive.";
+            case WHEEL_AND_DEAL -> "You may trade 1 ruby for a 1-chip other than purple or black.";
+            case LESS_IS_MORE -> "Everyone draws 5 chips. Each player with the lowest sum gets a blue 2-chip. Everyone else gets 1 ruby. Return the draws.";
+            case JUST_IN_TIME -> "Gain 4 victory points or remove a white 1-chip from your bag.";
+            case THE_POT_IS_FILLING_UP -> "Everyone moves their droplet 1 space forward.";
+            case CHARITY -> "Each player tied for the fewest rubies receives 1 ruby.";
+            case THE_POT_IS_FULL -> "Each player who qualifies for the bonus die rolls twice.";
+            case WELL_STIRRED -> "You may return the first white chip you draw this round.";
+            case LIVING_IN_LUXURY -> "Your pot can hold up to 9 in white-chip value this round.";
+            case A_SECOND_CHANCE -> "After placing your fifth chip, you may restart your potion once this round.";
+            case STRONG_INGREDIENT -> "After stopping safely, draw up to 5 chips and optionally place one. Start with this round's starting player.";
+            case SEASONED_PERFECTLY -> "If your white chips total exactly 7 at the end of brewing, move your droplet 1 space.";
+            case SCHADENFREUDE -> "If your pot explodes, the player to your left receives one 2-chip.";
+            case ITS_SHINING_EXTRA_BRIGHT -> "A scoring space with a ruby awards one extra ruby.";
+            case LUCKY_DEVIL -> "A scoring space with a ruby awards 2 extra victory points, even after an explosion.";
+            case PUMPKIN_PATCH_PARTY -> "Each orange chip moves 1 extra space this round.";
+            case MAGIC_POTION -> "All flasks refill for free at the end of the round.";
+        };
     }
 
     @Override
     public String toString() {
-        return "[" + type.name() + "] " + rule.name() + " – " + getDescription();
+        return getTitle() + " - " + getDescription();
     }
 }

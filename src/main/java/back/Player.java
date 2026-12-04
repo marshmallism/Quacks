@@ -67,12 +67,26 @@ public class Player {
         currentScore = 0;
         stopped = false;
         exploded = false;
+        ratTails = 0;
+        ratStonePos = 0;
     }
+
+    void restartBrewing(int startingRubies, int startingTotalScore, boolean startingFlaskFull) {
+        bag.roundReset();
+        pot.roundReset();
+        pot.startBrewing(ratTails);
+        rubies = startingRubies;
+        totalScore = startingTotalScore;
+        flaskFull = startingFlaskFull;
+        exploded = false;
+    }
+
     public String placeInPot(Chip chip) {
         return pot.placeChip(chip, this, set);
     }
     public void moveDroplet(int spaces) {
-        dropletPos += spaces;
+        dropletPos = Math.clamp(dropletPos + spaces, 0, 53);
+        pot.setDropletPosition(dropletPos);
     }
     public boolean spendRubies(int amount) {
         if (rubies >= amount) {

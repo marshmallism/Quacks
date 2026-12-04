@@ -2,7 +2,8 @@ package back;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
-import java.io.File;
+import java.io.IOException;
+import java.net.URL;
 import java.util.ArrayList;
 
 import static back.FortuneRule.*;
@@ -12,21 +13,18 @@ public class FortuneDeck {
     ArrayList<FortuneCard> cards = new ArrayList<FortuneCard>();
     BufferedImage[] purple = new BufferedImage[13];
     BufferedImage[] blue = new BufferedImage[11];
-    BufferedImage back;
     public FortuneDeck() {
         //read in all images
         try {
             for (int i = 0; i < 13; i++) {
-                purple[i] = ImageIO.read(FortuneDeck.class.getResource("/Fortune Cards/F" + (i + 1) + ".png"));
+                purple[i] = readImage("F" + (i + 1));
             }
             for (int i = 0; i < 11; i++) {
-                blue[i] = ImageIO.read(FortuneDeck.class.getResource("/Fortune Cards/FB" + (i + 1) + ".png"));
+                blue[i] = readImage("FB" + (i + 1));
             }
-            back = ImageIO.read(FortuneDeck.class.getResource("/Fortune Cards/FBack.png"));
         }
-        catch (Exception E) {
-            System.out.println("Exception Input Error");
-            return;
+        catch (IOException e) {
+            throw new IllegalStateException("Unable to load the fortune card artwork", e);
         }
         //create purple cards
         int index = 0;
@@ -58,6 +56,13 @@ public class FortuneDeck {
         cards.add(new FortuneCard(BLUE, PUMPKIN_PATCH_PARTY, blue[index++]));
         cards.add(new FortuneCard(BLUE, MAGIC_POTION, blue[index]));
     }
+    private BufferedImage readImage(String name) throws IOException {
+        URL resource = FortuneDeck.class.getResource("/Fortune Cards/" + name + ".png");
+        BufferedImage image = resource == null ? null : ImageIO.read(resource);
+        if (image == null) throw new IOException("Missing or invalid fortune card artwork: " + name);
+        return image;
+    }
+
     public boolean isEmpty() {
         return cards.isEmpty();
     }

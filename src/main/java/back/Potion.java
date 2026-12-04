@@ -1,19 +1,15 @@
 package back;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.util.Map.*;
 import java.util.*;
 
 public class Potion {
     //potion board values
-    private static final int[] COINS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 35};
+    private static final int[] COINS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 30, 30, 31, 31, 32, 32, 33, 33, 35};
     private static final int[] VPS = {0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 12, 12, 13, 13, 13, 14, 14, 15};
     private static final boolean[] RUBY_SPACE = {false, false, false, false, false, true, false, false, false, true, false, false, false, true, false, false, true, false, false, false, true, false, false, false, true, false, false, false, true, false, true, false, false, false, true, false, true, false, false, false, true, false, true, false, false, false, true, false, false, false, true, false, true, false};
     ArrayList<PlacedChip> placedChips;
-    BufferedImage image;
     int dropletPosition;
+    int startSpace;
     int ratOffset;
     int currentPosition;
     boolean exploded;
@@ -23,17 +19,11 @@ public class Potion {
     boolean explosionProtected;
     boolean doubleNextChip;
     public Potion() {
-        try {
-            image = ImageIO.read(new File("src/main/resources/The Boards/Cauldron.png"));
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
         roundReset();
     }
     public void roundReset() {
         placedChips = new ArrayList<>();
-        currentPosition = 0;
-        ratOffset = 0;
+        startBrewing(0);
         exploded = false;
         blueShieldRemaining = 0;
         explosionProtected = false;
@@ -45,27 +35,28 @@ public class Potion {
     public ArrayList<PlacedChip> getPlacedChips() {
         return placedChips;
     }
-    public void moveDroplet(int s) {
-        dropletPosition = Math.min(53, dropletPosition + s);
+    void setDropletPosition(int position) {
+        dropletPosition = position;
+    }
+    void startBrewing(int offset) {
+        ratOffset = offset;
+        startSpace = Math.min(53, dropletPosition + offset);
+        currentPosition = startSpace;
     }
     public int getRatOffset() {
         return ratOffset;
     }
     public void setRatOffset(int offset) {
-        ratOffset = offset;
+        startBrewing(offset);
     }
     public int getStartSpace() {
-        // the starting space is the droplet position plus the rat offset, but not exceeding 53
-        return Math.min(53, dropletPosition + ratOffset);
+        return startSpace;
     }
     public int getLastSpace() {
-        if (placedChips.isEmpty())
-            return getStartSpace();
-        return placedChips.size()-1;
+        return currentPosition;
     }
     public int getScoringSpace() {
-        // the scoring space is the last space plus one, but not exceeding 54
-        return Math.min(54, getLastSpace()+1);
+        return Math.min(53, getLastSpace() + 1);
     }
     public int getCoins() {
         return COINS[getScoringSpace()];
@@ -78,13 +69,13 @@ public class Potion {
 
     }
     public static int getCoinsForSpace(int space) {
-        return COINS[Math.min(54, space)];
+        return COINS[Math.clamp(space, 0, 53)];
     }
     public static int getVPsForSpace(int space) {
-        return VPS[Math.min(54, space)];
+        return VPS[Math.clamp(space, 0, 53)];
     }
     public static boolean hasRubyForSpace(int space) {
-        return RUBY_SPACE[Math.min(54, space)];
+        return RUBY_SPACE[Math.clamp(space, 0, 53)];
     }
     public int getWhiteSum() {
         int sum = 0;
@@ -123,13 +114,17 @@ public class Potion {
     public void advanceLastChip(int spaces) {
         if (!placedChips.isEmpty()) {
             PlacedChip last = placedChips.getLast();
-            last.setPosition(last.getPosition() + spaces);
-            currentPosition += spaces;
+            currentPosition = Math.min(53, last.getPosition() + spaces);
+            last.setPosition(currentPosition);
         }
     }
     public String placeChip(Chip c, Player p, int set) {
+        return placeChip(c, p, set, 0, 7);
+    }
+
+    String placeChip(Chip c, Player p, int set, int extraMovement, int minimumExplosionThreshold) {
         StringBuilder log = new StringBuilder();
-        int move = c.getValue();
+        int move = c.getValue() + extraMovement;
 
         //red set 4
         if (set == 4 &&  c.getColor() == ChipColor.WHITE && c.getValue() == 1) {
@@ -162,7 +157,7 @@ public class Potion {
             PlacedChip last = placedChips.getLast();
             if (last.getChip().getColor() == ChipColor.WHITE) {
                 placedChips.removeLast();
-                p.addChipToBag(last.getChip());
+                p.getBag().returnChip(last.getChip());
                 log.append("Yellow set 1: Last placed white chip is removed and returned to the player's bag. ");
             }
         }
@@ -200,7 +195,7 @@ public class Potion {
             }
         }
         //check explosion
-        int limit = getExplosionThreshold(set);
+        int limit = Math.max(minimumExplosionThreshold, getExplosionThreshold(set));
         if (getWhiteSum() > limit) {
             exploded = true;
             if (blueShieldRemaining > 0) {
@@ -228,8 +223,8 @@ public class Potion {
         PlacedChip last = placedChips.getLast();
         if (last.getChip().getColor() == ChipColor.WHITE) {
             placedChips.removeLast();
-            currentPosition -= last.getChip().getValue();
-            bag.addChip(last.getChip());
+            currentPosition = placedChips.isEmpty() ? startSpace : placedChips.getLast().getPosition();
+            bag.returnChip(last.getChip());
             return last.getChip();
         }
 

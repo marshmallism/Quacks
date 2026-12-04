@@ -27,6 +27,10 @@ public class IngredientsAndRubies {
         return new Chip(color, value);
     }
 
+    void returnIngredient(Chip chip) {
+        addRemaining(chip.getColor(), chip.getValue(), getRemaining(chip.getColor(), chip.getValue()) + 1);
+    }
+
     public boolean takeRuby() { //takes one ruby from the pile, false if none are left
     if (rubies <= 0) {
         return false;

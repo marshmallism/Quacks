@@ -5,18 +5,25 @@ public class QuacksUtility
 {
 
 
-    // figures out how many rat tails a trailing player gets compared to the leader
-    // in the real game you count the actual rat-tail icons sitting on the scoring track between the two markers
-    // example from the prospectus: 12 vp vs 19 vp had 3 rat tails between them
-    // we don't have the exact track layout coded yet so this just returns the score difference as a stand-in
-    // returns 0 if the second player isn't actually behind
-    public int calculateRatTails(Player p1, Player p2)
-    {
-        if (p1 == null || p2 == null) return 0;
-        if (p1.getTotalScore() >= p2.getTotalScore()) {
-            return p1.getTotalScore() - p2.getTotalScore();
+    // A rat symbol sits on the gap after each of these VP spaces. The track wraps after 50.
+    private static final int[] RAT_TAIL_AFTER = {
+            1, 4, 7, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 37, 38, 40, 42, 44, 48
+    };
+
+    public int calculateRatTails(Player player, Player leader) {
+        if (player == null || leader == null) return 0;
+        return Math.max(0, ratTailsBefore(leader.getTotalScore()) - ratTailsBefore(player.getTotalScore()));
+    }
+
+    private int ratTailsBefore(int score) {
+        if (score <= 0) return 0;
+        int tails = (score / 50) * RAT_TAIL_AFTER.length;
+        int position = score % 50;
+        for (int gap : RAT_TAIL_AFTER) {
+            if (gap >= position) break;
+            tails++;
         }
-        return p2.getTotalScore() - p1.getTotalScore();
+        return tails;
     }
 
     // flask can only be used right after drawing a white chip
