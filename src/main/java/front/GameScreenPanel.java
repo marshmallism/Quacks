@@ -8,8 +8,13 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.font.LineBreakMeasurer;
+import java.awt.font.TextAttribute;
+import java.awt.font.TextLayout;
 import java.awt.image.BufferedImage;
+import java.text.AttributedString;
 import java.util.*;
+import java.util.List;
 import static front.QuacksRunner.*;
 
 public class GameScreenPanel extends JPanel implements MouseListener, KeyListener {
@@ -38,6 +43,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private static final int[] STATS_X = {363, 1589, 345, 1688};   // center of the coins/ruby/vp text
     private static final int[] STATS_Y = {572, 578, 994, 994};     // bottom of that text
     private static final String[] COLORS = {"red", "gold", "blue", "green"};
+    private static final String[] DIE_REWARD_LABELS = {"+2 VP", "MOVE +1", "+1 PUMPKIN", "+1 RUBY", "+1 VP"};
     // each player gets a draw key and a stop key
     private static final int[] DRAW_KEYS = {KeyEvent.VK_Q, KeyEvent.VK_P, KeyEvent.VK_Z, KeyEvent.VK_N};
     private static final int[] STOP_KEYS = {KeyEvent.VK_A, KeyEvent.VK_L, KeyEvent.VK_X, KeyEvent.VK_M};
@@ -48,6 +54,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     Rectangle fortune = new Rectangle(807, 778, 116, 191);       // the deck, face down
     Rectangle shownCard = new Rectangle(1000, 781, 132, 188);    // the spot where the card shows up
     Rectangle scroll = new Rectangle(840, 962, 281, 118);        // the scroll under the cards
+    private final Rectangle fortuneDescription = new Rectangle(715, 634, 490, 135);
     Rectangle[] options = new Rectangle[16];
 
     // books in the middle, left column first then right column
@@ -105,7 +112,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private final Rectangle goToShopButton = new Rectangle(730, 520, 460, 112);
     private final Rectangle rubyContinueButton = new Rectangle(760, 520, 400, 112);
     private boolean[] buyingDone;
-    private boolean[] rubyEarned;
+    private final int[] rubiesEarned;
+    private final List<List<CauldronEffect>> fortuneEffects = new ArrayList<>();
     private boolean[] refillDone;
     private boolean waitingForRefill = false;
     private int activeBuyer = -1;
@@ -113,6 +121,18 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private int[] dieRolls;
     private boolean resolvingFortune;
     private boolean[] evaluated;
+
+    private record CauldronEffect(BufferedImage icon, String label) {}
+
+    private record FortuneState(List<Chip> chips, int victoryPoints, int rubies, int droplet, PlacedChip lastPlaced) {
+        static FortuneState of(Player player) {
+            List<Chip> chips = new ArrayList<>(player.getBag().getAvailableChips());
+            chips.addAll(player.getBag().getDrawnChips());
+            List<PlacedChip> placed = player.getPot().getPlacedChips();
+            return new FortuneState(chips, player.getTotalScore() + player.getCurrentScore(),
+                    player.getRubies(), player.getDropletPos(), placed.isEmpty() ? null : placed.getLast());
+        }
+    }
 
     public GameScreenPanel(int numPlayers, int set) {
         this.numPlayers = numPlayers;
@@ -124,12 +144,14 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         Arrays.fill(dieRolls, -1);
         evaluated = new boolean[numPlayers];
         buyingDone = new boolean[numPlayers];
-        rubyEarned = new boolean[numPlayers];
+        rubiesEarned = new int[numPlayers];
         refillDone = new boolean[numPlayers];
         bonusDieRolls = new int[numPlayers];
         Arrays.fill(bonusDieRolls, -1);
-        for (int i = 0; i < numPlayers; i++)
+        for (int i = 0; i < numPlayers; i++) {
             boughtColors[i] = new HashSet<>();
+            fortuneEffects.add(new ArrayList<>());
+        }
         buyBox = new Rectangle[numPlayers];
         buyYesBox = new Rectangle[numPlayers];
         coinBox = new Rectangle[numPlayers];
@@ -170,6 +192,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             // the pictures have blank see through edges so cut those off
             for (int i = 0; i < 7; i++) {
                 gameImages[i] = trim(gameImages[i]);
+            }
+            for (int i = 0; i < diceImages.length; i++) {
+                diceImages[i] = trim(diceImages[i]);
             }
             fortuneBack = trim(fortuneBack);
             try {
@@ -394,10 +419,6 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 drawSmallButton(g2, skipRubyBox[i], "SKIP", new Color(95, 45, 30));
             }
 
-            if (dieRolls[i] >= 0)
-                g2.drawImage(diceImages[dieRolls[i]], c.x + c.width - 95, c.y + 12, 75, 75, null);
-            if (bonusDieRolls[i] >= 0)
-                g2.drawImage(diceImages[bonusDieRolls[i]], c.x + c.width - 175, c.y + 12, 75, 75, null);
             if (p.isExploded() || p.getPot().isExploded()) {
                 // Keep the explosion visible without covering the chips or nearby players.
                 BufferedImage boom = gameImages[2];
@@ -414,8 +435,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 }
             }
 
-            if (rubyEarned[i])
-                g2.drawImage(gameImages[5], c.x + c.width / 2 - 25, c.y + c.height - 8, 48, 48, null);
+            drawCauldronEffects(g2, i, c);
 
             if (waitingForExplosionChoice && evalPlayer == i) {
                 drawSmallButton(g2, keepVPBox[i], "KEEP VP", new Color(95, 50, 25));
@@ -428,56 +448,157 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         }
     }
 
+    private void drawCauldronEffects(Graphics2D g2, int player, Rectangle cauldron) {
+        int width = 120;
+        int x = player % 2 == 0 ? cauldron.x + cauldron.width + 8 : cauldron.x - width - 8;
+        int y = cauldron.y + 18;
+        if (waitingForExplosionChoice && evalPlayer == player) {
+            y = keepCoinsBox[player].y + keepCoinsBox[player].height + 6;
+        }
+        for (CauldronEffect effect : fortuneEffects.get(player)) {
+            drawEffect(g2, x, y, width, effect.icon(), effect.label());
+            y += 49;
+        }
+        for (int roll : new int[] {dieRolls[player], bonusDieRolls[player]}) {
+            if (roll < 0) continue;
+            drawEffect(g2, x, y, width, diceImages[roll], DIE_REWARD_LABELS[roll]);
+            y += 49;
+        }
+        if (rubiesEarned[player] > 0) {
+            drawEffect(g2, x, y, width, gameImages[5], rubyLabel(rubiesEarned[player]));
+        }
+    }
+
+    private void drawEffect(Graphics2D g2, int x, int y, int width, BufferedImage icon, String label) {
+        g2.setColor(new Color(250, 232, 190, 235));
+        g2.fillRoundRect(x, y, width, 46, 10, 10);
+        drawFit(g2, icon, new Rectangle(x + (width - 26) / 2, y + 2, 26, 26));
+        drawText(g2, label, x + width / 2, y + 42, width - 10, 19, new Color(35, 22, 10));
+    }
+
+    private String rubyLabel(int change) {
+        return signed(change) + (Math.abs(change) == 1 ? " RUBY" : " RUBIES");
+    }
+
+    private String signed(int change) {
+        return change > 0 ? "+" + change : Integer.toString(change);
+    }
+
+    private void addFortuneEffect(int player, BufferedImage icon, String label) {
+        fortuneEffects.get(player).add(new CauldronEffect(icon, label));
+    }
+
+    private List<FortuneState> snapshotFortuneState() {
+        return g.getPlayers().stream().map(FortuneState::of).toList();
+    }
+
+    private void showFortuneChanges(List<FortuneState> before) {
+        for (int i = 0; i < numPlayers; i++) {
+            FortuneState old = before.get(i);
+            FortuneState now = FortuneState.of(g.getPlayers().get(i));
+            for (Chip chip : now.chips()) {
+                if (!old.chips().contains(chip)) addFortuneEffect(i, chipImage(chip), "+1 " + ingredientName(chip));
+            }
+            for (Chip chip : old.chips()) {
+                if (!now.chips().contains(chip)) addFortuneEffect(i, chipImage(chip), "-1 " + ingredientName(chip));
+            }
+            int rubyChange = now.rubies() - old.rubies();
+            if (rubyChange != 0) addFortuneEffect(i, gameImages[5], rubyLabel(rubyChange));
+            int vpChange = now.victoryPoints() - old.victoryPoints();
+            if (vpChange != 0) addFortuneEffect(i, diceImages[4], signed(vpChange) + " VP");
+            int dropletChange = now.droplet() - old.droplet();
+            if (dropletChange != 0) addFortuneEffect(i, droplets[i], "MOVE " + signed(dropletChange));
+            if (g.hasFortune(FortuneRule.STRONG_INGREDIENT) && now.lastPlaced() != null
+                    && now.lastPlaced() != old.lastPlaced()) {
+                Chip added = now.lastPlaced().getChip();
+                addFortuneEffect(i, chipImage(added), "+1 " + ingredientName(added));
+            }
+        }
+    }
+
+    private String ingredientName(Chip chip) {
+        return switch (chip.getColor()) {
+            case WHITE -> "CHERRY BOMB";
+            case ORANGE -> "PUMPKIN";
+            case BLUE -> "CROW SKULL";
+            case RED -> "TOADSTOOL";
+            case YELLOW -> "MANDRAKE";
+            case GREEN -> "SPIDER";
+            case BLACK -> "HAWKMOTH";
+            case PURPLE -> "GHOST BREATH";
+        };
+    }
+
     // Follow the board layout with the deck, the revealed card, and one phase action.
     private void drawFortune(Graphics2D g2) {
         drawFit(g2, fortuneBack, fortune);
         FortuneCard card = g.getCurrentFortune();
-        if (card != null) drawFit(g2, card.getImage(), shownCard);
         g2.drawImage(scrollImage, scroll.x, scroll.y, scroll.width, scroll.height, null);
         Color ink = new Color(35, 22, 10);
         if (card == null) {
             drawText(g2, "REVEAL FORTUNE", 980, 1037, 190, 25, ink);
-        } else {
-            drawText(g2, card.getTitle(), 980, 1018, 190, 24, ink);
-            String action = g.getPhase() == QuacksGame.Phase.FORTUNE ? "START BREWING" : "VIEW FORTUNE";
-            drawText(g2, action, 980, 1046, 177, 20, ink);
+            return;
+        }
+        drawFit(g2, card.getImage(), shownCard);
+        drawFortuneDescription(g2, card.getDescription(), ink);
+        if (g.getPhase() == QuacksGame.Phase.FORTUNE) {
+            drawText(g2, "START BREWING", 980, 1037, 190, 25, ink);
+        }
+    }
+
+    private void drawFortuneDescription(Graphics2D g2, String description, Color ink) {
+        Rectangle box = fortuneDescription;
+        AttributedString text = new AttributedString(description);
+        text.addAttribute(TextAttribute.FONT, UI_FONT.deriveFont(Font.PLAIN, 22f));
+        LineBreakMeasurer lines = new LineBreakMeasurer(text.getIterator(), g2.getFontRenderContext());
+        ArrayList<TextLayout> layouts = new ArrayList<>();
+        float textHeight = 0;
+        while (lines.getPosition() < description.length()) {
+            TextLayout line = lines.nextLayout(box.width - 36);
+            layouts.add(line);
+            textHeight += line.getAscent() + line.getDescent() + line.getLeading();
+        }
+
+        g2.setColor(ink);
+        float y = box.y + (box.height - textHeight) / 2;
+        for (TextLayout line : layouts) {
+            y += line.getAscent();
+            line.draw(g2, box.x + (box.width - line.getAdvance()) / 2, y);
+            y += line.getDescent() + line.getLeading();
         }
     }
 
     private void advanceFortune() {
-        if (resolvingFortune) return;
+        if (resolvingFortune || g.getPhase() != QuacksGame.Phase.FORTUNE) return;
         if (g.getCurrentFortune() == null) {
             g.drawFortune();
-        } else if (g.getPhase() == QuacksGame.Phase.FORTUNE) {
+        } else {
             resolvingFortune = true;
             try {
+                List<FortuneState> before = snapshotFortuneState();
                 g.startBrewing(this::chooseFortuneOption, (index, result) -> dieRolls[index] = result);
+                if (!g.hasFortune(FortuneRule.ROLL_THE_DIE)) showFortuneChanges(before);
+                for (int i = 0; i < numPlayers; i++) {
+                    Player player = g.getPlayers().get(i);
+                    if (g.hasFortune(FortuneRule.RAT_INFESTATION) && player.getRatTails() > 0) {
+                        addFortuneEffect(i, ratStones[i], "+" + player.getRatTails() / 2 + " RAT TAILS");
+                    } else if (g.hasFortune(FortuneRule.LIVING_IN_LUXURY)) {
+                        addFortuneEffect(i, chipImage(new Chip(ChipColor.WHITE, 1)), "+2 WHITE LIMIT");
+                    } else if (g.hasFortune(FortuneRule.PUMPKIN_PATCH_PARTY)) {
+                        addFortuneEffect(i, chipImage(new Chip(ChipColor.ORANGE, 1)), "PUMPKIN MOVE +1");
+                    }
+                }
             } finally {
                 resolvingFortune = false;
             }
-        } else {
-            showFortuneDetails();
         }
         repaint();
         requestFocusInWindow();
     }
 
-    private void showFortuneDetails() {
-        FortuneCard card = g.getCurrentFortune();
-        BufferedImage artwork = card.getImage();
-        ImageIcon icon = new ImageIcon(artwork.getScaledInstance(-1, 280, Image.SCALE_SMOOTH));
-        JTextArea description = new JTextArea(card.getDescription(), 4, 26);
-        description.setEditable(false);
-        description.setLineWrap(true);
-        description.setWrapStyleWord(true);
-        description.setOpaque(false);
-        description.setFont(UIManager.getFont("Label.font"));
-        JOptionPane.showMessageDialog(this, description, card.getTitle(), JOptionPane.PLAIN_MESSAGE, icon);
-    }
-
     private int chooseFortuneOption(Player player, String prompt, java.util.List<String> options) {
         repaint();
-        String title = player.getName() + " — " + g.getCurrentFortune().getTitle();
+        String title = player.getName();
         if (options.size() <= 4) {
             return JOptionPane.showOptionDialog(this, prompt, title, JOptionPane.DEFAULT_OPTION,
                     JOptionPane.QUESTION_MESSAGE, null, options.toArray(), options.getFirst());
@@ -540,7 +661,10 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
         resolvingFortune = true;
         try {
-            if (g.returnFirstWhiteChip(index, c, this::chooseFortuneOption)) return;
+            if (g.returnFirstWhiteChip(index, c, this::chooseFortuneOption)) {
+                addFortuneEffect(index, chipImage(c), "CHIP RETURNED");
+                return;
+            }
         } finally {
             resolvingFortune = false;
         }
@@ -559,6 +683,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         resolvingFortune = true;
         try {
             g.handleDraw(index, chip, this::chooseFortuneOption);
+            if (g.hasFortune(FortuneRule.A_SECOND_CHANCE) && g.getPlayers().get(index).getPot().getPlacedChips().isEmpty()) {
+                addFortuneEffect(index, gameImages[0], "POT RESTARTED");
+            }
         } finally {
             resolvingFortune = false;
         }
@@ -837,19 +964,21 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         Arrays.fill(dieRolls, -1);
         Arrays.fill(bonusDieRolls, -1);
         Arrays.fill(refillDone, false);
+        Arrays.fill(rubiesEarned, 0);
+        fortuneEffects.forEach(List::clear);
         for (int i = 0; i < numPlayers; i++) {
-            Player p = g.getPlayers().get(i);
             playerCoins[i] = 0;
             buysMade[i] = 0;
             boughtColors[i].clear();
             evaluated[i] = false;
             buyingDone[i] = false;
-            rubyEarned[i] = false;
         }
 
         resolvingFortune = true;
         try {
+            List<FortuneState> before = snapshotFortuneState();
             g.applyBeforeScoring(this::chooseFortuneOption);
+            showFortuneChanges(before);
         } finally {
             resolvingFortune = false;
         }
@@ -875,7 +1004,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 for (int j = Math.max(0, placed.size() - 2); j < placed.size(); j++) {
                     if (placed.get(j).getChip().getColor() == ChipColor.GREEN) {
                         p.addRubies(1);
-                        rubyEarned[i] = true;
+                        rubiesEarned[i]++;
                     }
                 }
             }
@@ -886,9 +1015,13 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         for (int i = 0; i < numPlayers; i++) {
             Player p = g.getPlayers().get(i);
             if (scoringRuby(p)) {
-                p.addRubies(g.hasFortune(FortuneRule.ITS_SHINING_EXTRA_BRIGHT) ? 2 : 1);
-                if (g.hasFortune(FortuneRule.LUCKY_DEVIL)) p.addCurrentScore(2);
-                rubyEarned[i] = true;
+                int rubies = g.hasFortune(FortuneRule.ITS_SHINING_EXTRA_BRIGHT) ? 2 : 1;
+                p.addRubies(rubies);
+                rubiesEarned[i] += rubies;
+                if (g.hasFortune(FortuneRule.LUCKY_DEVIL)) {
+                    p.addCurrentScore(2);
+                    addFortuneEffect(i, diceImages[0], "+2 VP");
+                }
             }
         }
 
@@ -926,7 +1059,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 } else if (count > other) {
                     playerCoins[i]++;
                     g.getPlayers().get(i).addRubies(1);
-                    rubyEarned[i] = true;
+                    rubiesEarned[i]++;
                 }
                 continue;
             }
@@ -944,7 +1077,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 playerCoins[i]++;
             if (beaten == neighbors && neighbors > 0) {
                 g.getPlayers().get(i).addRubies(1);
-                rubyEarned[i] = true;
+                rubiesEarned[i]++;
             }
         }
     }
@@ -965,7 +1098,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 p.addCurrentScore(1);
             if (count >= 2) {
                 p.addRubies(1);
-                rubyEarned[i] = true;
+                rubiesEarned[i]++;
             }
             if (count >= 3) {
                 p.addCurrentScore(1);
@@ -1051,7 +1184,10 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         waitingForRefill = true;
         for (int i = 0; i < numPlayers; i++) {
             Player p = g.getPlayers().get(i);
-            if (g.hasFortune(FortuneRule.MAGIC_POTION)) p.refillFlask();
+            if (g.hasFortune(FortuneRule.MAGIC_POTION) && !p.isFlaskFull()) {
+                p.refillFlask();
+                addFortuneEffect(i, gameImages[flaskIndex[i]], "+1 FLASK REFILL");
+            }
             // Even with a full flask, a player may spend 2 rubies to move the droplet.
             refillDone[i] = p.getRubies() < 2;
         }
@@ -1089,7 +1225,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         Arrays.fill(evaluated, false);
         Arrays.fill(buyingDone, false);
         Arrays.fill(refillDone, false);
-        Arrays.fill(rubyEarned, false);
+        Arrays.fill(rubiesEarned, 0);
+        fortuneEffects.forEach(List::clear);
         Arrays.fill(playerCoins, 0);
         Arrays.fill(buysMade, 0);
         for (HashSet<ChipColor> colors : boughtColors) colors.clear();
@@ -1260,10 +1397,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             showInstructionsPanel(true);
         } else if (scoreboard.contains(x, y)) {
             showScoringTrackPanel(numPlayers);
-        } else if (shownCard.contains(x, y) && g.getCurrentFortune() != null) {
-            showFortuneDetails();
-        } else if (scroll.contains(x, y)
-                || (fortune.contains(x, y) && g.getPhase() == QuacksGame.Phase.FORTUNE)) {
+        } else if (g.getPhase() == QuacksGame.Phase.FORTUNE && (scroll.contains(x, y) || fortune.contains(x, y))) {
             advanceFortune();
         } else if (g.getPhase() == QuacksGame.Phase.POTION) {
             for (int i = 0; i < g.getPlayers().size(); i++) {
