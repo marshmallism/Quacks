@@ -97,25 +97,4 @@ public class IngredientBook {
             }
         }
     }
-    //returns cost of the specified index; 0 is the first chip, 1 is the second, 2 is the third
-    public int getCost(int index) {
-        return costs.get(index);
-    }
-
-    //applies rule to a player, according to the set, color, and index chip
-    public void applyRule(Player p, int index) {
-        Bag b = p.getBag();
-        switch (color) {
-            //orange and white don't have special rules
-            case BLUE -> {
-
-            }
-            case RED -> {}
-            case YELLOW -> {}
-            case GREEN -> {}
-            case BLACK -> {}
-            case PURPLE -> {}
-
-        }
-    }
 }

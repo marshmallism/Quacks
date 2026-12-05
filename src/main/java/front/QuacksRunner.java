@@ -29,8 +29,7 @@ public class QuacksRunner {
     private static void show(JPanel panel) {
         if (frame == null || panel == null) return;
 
-        // Replace the displayed panel completely. This avoids leaving an old
-        // panel layered underneath the new one when switching Game <-> Shop.
+        // replace the displayed panel completely
         frame.getContentPane().removeAll();
         currentPanel = panel;
 
@@ -42,7 +41,6 @@ public class QuacksRunner {
         frame.getContentPane().revalidate();
         frame.getContentPane().repaint();
 
-        // Focus must be requested after Swing has attached the panel.
         SwingUtilities.invokeLater(panel::requestFocusInWindow);
     }
 
@@ -67,8 +65,6 @@ public class QuacksRunner {
         if (game == null) return;
 
         shopPanel = new ShopPanel(game, coinReader, purchaseHandler, () -> {
-            // Always return to the same GameScreenPanel instance. The callback
-            // completes the post-shopping rules before the panel is displayed.
             try {
                 if (afterShop != null) afterShop.run();
             } finally {

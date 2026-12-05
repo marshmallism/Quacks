@@ -18,7 +18,6 @@ public class QuacksGame {
         MODAL_CHOICE
     }
 
-    /** Represents any multi-option decision exposed cleanly to the UI layer. */
     public static class ChoiceOption {
         private final String label;
         private final Runnable action;
@@ -43,26 +42,26 @@ public class QuacksGame {
     private FortuneCard currentFortune;
     private String lastLog = "";
 
-    // Per-round evaluation & UI-readable state
+    //player states
     private final int[] playerCoins;
     private final int[] dieRolls;
     private final boolean[] rubyEarned;
     private final boolean[] refillDone;
 
-    // Active prompt state machine
+    // active prompt state
     private PromptType promptType = PromptType.NONE;
     private int promptPlayerIndex = -1;
     private Chip pendingChip;
     private boolean evaluationReadyForBuying = false;
 
-    // Modal state for multi-option fortune/ingredient prompts
+    // fortune and ingredient logs
     private String modalTitle = "";
     private String modalSubtitle = "";
     private final ArrayList<ChoiceOption> modalOptions = new ArrayList<>();
 
     private final Random random = new Random();
 
-    // Rat-tail boundaries on the official Quacks Scoring Track
+    // rat tail thresholds for scoring
     private static final int[] RAT_TAIL_THRESHOLDS = {
             1, 4, 7, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48,
             51, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75, 77, 79, 81, 83, 85, 87, 89, 91, 93, 95, 97, 99
@@ -612,7 +611,7 @@ public class QuacksGame {
             }
         }
 
-        // Phase A: Bonus Die
+        // Phase A: bonus die
         int bestVP = -1;
         int bestSpace = -1;
         for (Player p : players) {
@@ -634,7 +633,7 @@ public class QuacksGame {
             }
         }
 
-        // Phase B: Black, Green, Purple
+        // Phase B: black, green, purple
         resolveBlackChips();
         resolveGreenAndPurpleChips(0);
     }
@@ -833,7 +832,7 @@ public class QuacksGame {
     }
 
     private void finishPhaseCAndD() {
-        // Phase C: Rubies
+        // Phase C: rubies
         for (int i = 0; i < numPlayers; i++) {
             Player p = players.get(i);
             if (hasScoringRuby(p)) {

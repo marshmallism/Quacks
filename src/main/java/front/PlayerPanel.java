@@ -19,7 +19,7 @@ public class PlayerPanel extends JPanel implements MouseListener {
     Font fancy;
     String state = "players";
 
-    // the scrolls are drawn in a row, so the click boxes are worked out the same way (count = how many scrolls on the screen)
+    // draws scrolls in a row
     private Rectangle scrollBox(int i, int count) {
         int length = ART_WIDTH / 7;
         int height = ART_HEIGHT / 8;

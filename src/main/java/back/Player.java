@@ -22,8 +22,6 @@ public class Player {
     private int set;
     private int shopCoins;
     private int chipsPurchased;
-
-    // Round-specific fortune flags
     private boolean usedWellStirred;
     private boolean usedSecondChance;
 
@@ -121,7 +119,7 @@ public class Player {
     public void setUsedWellStirred(boolean used) { usedWellStirred = used; }
     public boolean hasUsedSecondChance() { return usedSecondChance; }
 
-    // Getters
+    //getters
     public String getName() { return name; }
     public TreeMap<Integer, Integer> getChips() { return chips; }
     public Potion getPot() { return pot; }

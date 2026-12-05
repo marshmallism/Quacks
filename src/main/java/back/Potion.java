@@ -5,7 +5,7 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 
 public class Potion {
-    // Cauldron spaces 0..53 + overflow space 54 (spoon: 35 coins, 15 VP)
+    // cauldron spaces
     private static final int[] COINS = {
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
             15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22,
@@ -34,7 +34,7 @@ public class Potion {
     private int currentPosition;
     private boolean exploded;
 
-    // Set-specific and round-specific state
+    //set specific flags
     private int blueShieldRemaining;
     private boolean explosionProtected;
     private boolean doubleNextChip;
@@ -58,7 +58,6 @@ public class Potion {
         blueShieldRemaining = 0;
         explosionProtected = false;
         doubleNextChip = false;
-        // Note: savedRedChips from Red Set 2 persist across rounds until used or returned to bag!
     }
 
     public int getPosition() {

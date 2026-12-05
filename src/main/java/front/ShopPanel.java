@@ -8,7 +8,6 @@ import java.awt.event.*;
 import java.awt.image.BufferedImage;
 import java.util.*;
 
-/** Ingredient-book shopping screen. Uses the same artwork and visual style as GameScreenPanel. */
 public class ShopPanel extends JPanel implements KeyListener, MouseListener {
     private static final int ART_WIDTH = 1920;
     private static final int ART_HEIGHT = 1080;
@@ -125,7 +124,6 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
     }
 
     private void drawHeader(Graphics2D g) {
-        // Dark ink matches the labels already used throughout the game screen.
         drawText(g, "INGREDIENT SHOP", 960, 76, 650, 46, new Color(54, 27, 13));
         drawText(g, "Choose a player, then select a book with its key or click it.",
                 735, 124, 1190, 23, new Color(72, 43, 25));
@@ -134,8 +132,6 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
     }
 
     private void drawBooks(Graphics2D g) {
-        // The ingredient-book artwork floats directly over the game background.
-        // No opaque card or translucent rectangle is painted behind any book.
         int startX = 28, startY = 185;
         int cellW = 445, cellH = 245, gapX = 12, gapY = 20;
         int shown = 0;
@@ -159,7 +155,6 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
                 int drawX = x + (cellW - w) / 2;
                 int drawY = imageY + (imageH - h) / 2;
 
-                // A restrained warm outline highlights the selected book without a box behind it.
                 if (selectedColor == color) {
                     g.setColor(new Color(255, 211, 105, 210));
                     g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -189,7 +184,6 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
             int py = y + i * (h + gap);
             playerAreas[i] = new Rectangle(x, py, w, h);
 
-            // Parchment-style selectable player tabs; no heavy dark container.
             Color fill = p == selectedPlayer ? new Color(255, 226, 158)
                     : finishedPlayers.contains(p) ? new Color(202, 211, 174)
                     : new Color(239, 220, 184);
@@ -223,8 +217,6 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
     }
 
     private void drawFooter(Graphics2D g) {
-        // Keep status text on the natural background and use the existing scroll
-        // illustration as the only prominent action button.
         drawText(g, message, 720, 1007, 1370, 22, new Color(54, 27, 13));
         finishButton = new Rectangle(1510, 895, 340, 112);
         if (scrollImage != null) {
@@ -385,7 +377,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
         if (shopFinished) return;
         char key = Character.toUpperCase(e.getKeyChar());
         switch (key) {
-            case 'O' -> buyChip(ChipColor.ORANGE, 1); // Orange has one chip: O buys it immediately.
+            case 'O' -> buyChip(ChipColor.ORANGE, 1);
             case 'G' -> selectColor(ChipColor.GREEN);
             case 'C' -> selectColor(ChipColor.BLUE);
             case 'T' -> selectColor(ChipColor.RED);

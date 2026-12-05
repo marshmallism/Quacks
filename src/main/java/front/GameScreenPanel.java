@@ -429,7 +429,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     private void drawShopPrompt(Graphics2D g2) {
         if (!g.isEvaluationReadyForBuying() || shopOpened || g.getPromptType() != QuacksGame.PromptType.NONE) return;
-        drawText(g2, "SCORING COMPLETE", 960, 485, 650, 34, new Color(255, 230, 180));
+        drawText(g2, "SCORING COMPLETE", 960, 485, 650, 34, new Color(75, 39, 17));
 
         Rectangle b = goToShopButton;
         g2.setColor(new Color(20, 12, 6, 105));
