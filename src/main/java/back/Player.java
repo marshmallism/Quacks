@@ -49,6 +49,12 @@ public class Player {
         resetPurchases();
     }
 
+    // Commit the final round without clearing the final cauldron state.
+    public void finishGameRound() {
+        totalScore += currentScore;
+        currentScore = 0;
+    }
+
     public void restartRoundForSecondChance() {
         bag.roundReset();
         int savedDroplet = pot.getDropletPosition();

@@ -121,8 +121,13 @@ public class ScoringTrackPanel extends JPanel implements MouseListener {
         Graphics2D g = (Graphics2D) gr.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(RenderingHints.KEY_ALPHA_INTERPOLATION, RenderingHints.VALUE_ALPHA_INTERPOLATION_QUALITY);
 
-        g.drawImage(track, 0, 0, getWidth(), getHeight(), null);
+        if (track != null) {
+            g.drawImage(track, 0, 0, getWidth(), getHeight(), null);
+        }
         g.scale(getWidth() / (double) ART_WIDTH, getHeight() / (double) ART_HEIGHT);
 
         this.game = QuacksRunner.gameScreen != null ? QuacksRunner.gameScreen.g : this.game;

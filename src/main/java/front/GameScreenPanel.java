@@ -66,6 +66,10 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     public final QuacksGame g;
     private final int numPlayers;
     private boolean shopOpened = false;
+    // Bag contents can be inspected only before the Fortune card starts the round.
+    private boolean bagContentsOpen = false;
+    private int bagContentsPlayer = -1;
+    private final Rectangle bagContentsCloseButton = new Rectangle(850, 690, 220, 58);
 
     private BufferedImage[] diceImages;
     private BufferedImage bg, fortuneBack, scrollImage, emptyFlask, instructionScoreboardPlank;
@@ -80,6 +84,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private final ArrayList<Rectangle> modalOptionBoxes = new ArrayList<>();
     private final Rectangle goToShopButton = new Rectangle(730, 520, 460, 112);
     private final Rectangle rubyContinueButton = new Rectangle(760, 520, 400, 112);
+    private final Rectangle finalScoreboardButton = new Rectangle(760, 625, 400, 78);
     private final Rectangle newGameButton = new Rectangle(760, 740, 400, 105);
 
     public GameScreenPanel(int numPlayers, int set) {
@@ -247,9 +252,11 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawPlayers(g2);
         drawFortune(g2);
         drawStatusBanner(g2);
+        drawPhaseComment(g2);
         drawShopPrompt(g2);
         drawRubyContinue(g2);
         drawModalOverlay(g2);
+        drawBagContentsOverlay(g2);
         if (g.getPhase() == QuacksGame.Phase.END) {
             drawGameOverOverlay(g2);
         }
@@ -365,7 +372,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             if (pt == QuacksGame.PromptType.REFILL_OR_TRADE && !g.isRefillDone(i)) {
                 boolean isR9 = g.getRound() == 9;
                 drawText(g2, isR9 ? "END OF GAME TRADES" : "SPEND 2 RUBIES?",
-                        flaskBox[i].x + flaskBox[i].width / 2, flaskBox[i].y + flaskBox[i].height + 18, 170, 15, new Color(45, 25, 10));
+                        flaskBox[i].x + flaskBox[i].width / 2, flaskBox[i].y + flaskBox[i].height + 18, 170, 15, new Color(25, 12, 4));
                 if (!isR9 && p.getDropletPos() < 53 && p.getRubies() >= 2)
                     drawSmallButton(g2, dropletSpendBox[i], "DROPLET", new Color(55, 86, 43));
                 if (!isR9 && !p.isFlaskFull() && p.getRubies() >= 2)
@@ -427,6 +434,53 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawText(g2, prompt, 960, 715, 610, 19, new Color(255, 240, 200));
     }
 
+    // Persistent reminder showing what players should currently be doing.
+    private void drawPhaseComment(Graphics2D g2) {
+        String comment;
+        QuacksGame.PromptType pt = g.getPromptType();
+
+        if (pt == QuacksGame.PromptType.MODAL_CHOICE) {
+            comment = "Make a selection from the choices shown.";
+        } else if (pt == QuacksGame.PromptType.EXPLOSION_REWARD) {
+            comment = "Explosion reward: choose whether to keep your victory points or coins.";
+        } else if (pt == QuacksGame.PromptType.REFILL_OR_TRADE) {
+            comment = g.getRound() == 9
+                    ? "Final round: trade 5 coins or 2 rubies for 1 VP, or select DONE."
+                    : "Spend 2 rubies to advance your droplet or refill your flask, then select DONE.";
+        } else if (pt == QuacksGame.PromptType.FLASK) {
+            comment = "Flask prompt: choose YES to return the last white chip, or NO to keep it.";
+        } else if (pt == QuacksGame.PromptType.WELL_STIRRED) {
+            comment = "Well-stirred prompt: choose whether to use the available effect.";
+        } else if (pt == QuacksGame.PromptType.SECOND_CHANCE) {
+            comment = "Second chance: choose whether to restart your pot or continue.";
+        } else if (pt == QuacksGame.PromptType.SAVED_RED_CHIP) {
+            comment = "Choose whether to place the saved red chip or keep it for later.";
+        } else {
+            comment = switch (g.getPhase()) {
+                case FORTUNE -> g.getCurrentFortune() == null
+                        ? "Round setup: inspect your bag, then click the Fortune card to reveal it."
+                        : "Fortune phase: follow the instruction on the revealed Fortune card.";
+                case POTION -> "Brewing phase: draw ingredients or stop using your player keys or bag buttons.";
+                case EVALUATION -> {
+                    if (g.isEvaluationReadyForBuying()) {
+                        yield "Shopping phase: purchase ingredients, then finish shopping to continue.";
+                    }
+                    yield "Scoring phase: resolve your pot, collect rewards, and complete scoring.";
+                }
+                case END -> "Game over: view the final scoreboard or start a new game.";
+            };
+        }
+
+        int x = 30, y = 1010, w = 730, h = 52;
+        g2.setColor(new Color(45, 26, 12, 220));
+        g2.fillRoundRect(x, y, w, h, 14, 14);
+        g2.setColor(new Color(207, 168, 84));
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawRoundRect(x, y, w, h, 14, 14);
+        g2.setStroke(new BasicStroke(1f));
+        drawText(g2, comment, x + w / 2, y + 32, w - 28, 17, new Color(255, 240, 205));
+    }
+
     private void drawShopPrompt(Graphics2D g2) {
         if (!g.isEvaluationReadyForBuying() || shopOpened || g.getPromptType() != QuacksGame.PromptType.NONE) return;
         drawText(g2, "SCORING COMPLETE", 960, 485, 650, 34, new Color(75, 39, 17));
@@ -465,7 +519,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     private void drawRubyContinue(Graphics2D g2) {
         if (g.getPromptType() != QuacksGame.PromptType.REFILL_OR_TRADE || !g.allRefillsDone()) return;
-        drawText(g2, g.getRound() == 9 ? "FINAL ROUND COMPLETE" : "SPEND RUBIES COMPLETE", 960, 485, 650, 34, new Color(255, 230, 180));
+        drawText(g2, g.getRound() == 9 ? "FINAL ROUND COMPLETE" : "SPEND RUBIES COMPLETE", 960, 485, 650, 34, new Color(42, 20, 7));
         if (scrollImage != null) {
             g2.drawImage(scrollImage, rubyContinueButton.x, rubyContinueButton.y,
                     rubyContinueButton.width, rubyContinueButton.height, null);
@@ -504,6 +558,46 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         }
     }
 
+    private void drawBagContentsOverlay(Graphics2D g2) {
+        if (!bagContentsOpen || bagContentsPlayer < 0 || bagContentsPlayer >= numPlayers) return;
+
+        Player player = g.getPlayers().get(bagContentsPlayer);
+        TreeMap<String, Integer> counts = new TreeMap<>();
+        for (Chip chip : player.getBag().getAvailableChips()) {
+            String name = chip.getColor().name() + " " + chip.getValue();
+            counts.put(name, counts.getOrDefault(name, 0) + 1);
+        }
+
+        g2.setColor(new Color(20, 10, 4, 185));
+        g2.fillRect(0, 0, ART_WIDTH, ART_HEIGHT);
+        int px = 600, py = 220, pw = 720, ph = 600;
+        g2.setColor(new Color(48, 27, 13, 248));
+        g2.fillRoundRect(px, py, pw, ph, 28, 28);
+        g2.setColor(new Color(235, 195, 115));
+        g2.setStroke(new BasicStroke(4f));
+        g2.drawRoundRect(px, py, pw, ph, 28, 28);
+        g2.setStroke(new BasicStroke(1f));
+
+        drawText(g2, player.getName().toUpperCase() + "'S BAG", 960, py + 65, pw - 60, 34,
+                new Color(255, 224, 150));
+        drawText(g2, "Ingredients currently in the bag: " + player.getBag().getAvailableChips().size(),
+                960, py + 112, pw - 70, 22, new Color(250, 240, 215));
+
+        int row = 0;
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            int y = py + 175 + row * 48;
+            drawText(g2, entry.getKey().replace('_', ' ') + "   x " + entry.getValue(),
+                    960, y, pw - 100, 25, new Color(255, 235, 190));
+            row++;
+        }
+        if (counts.isEmpty()) {
+            drawText(g2, "The bag is empty.", 960, py + 210, pw - 80, 25, Color.WHITE);
+        }
+        drawSmallButton(g2, bagContentsCloseButton, "CLOSE", new Color(115, 72, 32));
+        drawText(g2, "You can inspect bags before revealing this round's Fortune card.",
+                960, py + ph - 28, pw - 70, 17, new Color(225, 205, 170));
+    }
+
     private void drawGameOverOverlay(Graphics2D g2) {
         g2.setColor(new Color(18, 10, 4, 200));
         g2.fillRect(0, 0, ART_WIDTH, ART_HEIGHT);
@@ -516,9 +610,12 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         g2.drawRoundRect(px, py, pw, ph, 30, 30);
         g2.setStroke(new BasicStroke(1f));
 
-        Player winner = g.getWinner();
+        ArrayList<Player> winners = g.getWinners();
+        String winnerNames = winners.stream().map(Player::getName)
+                .collect(java.util.stream.Collectors.joining(" & "));
         drawText(g2, "THE BIGGEST QUACK OF QUEDLINBURG!", 960, py + 72, pw - 60, 34, new Color(255, 224, 150));
-        drawText(g2, winner.getName().toUpperCase() + " WINS!", 960, py + 130, pw - 60, 44, new Color(255, 245, 205));
+        drawText(g2, winnerNames.toUpperCase() + (winners.size() == 1 ? " WINS!" : " WIN!"),
+                960, py + 130, pw - 60, 44, new Color(255, 245, 205));
 
         ArrayList<Player> players = g.getPlayers();
         for (int i = 0; i < players.size(); i++) {
@@ -526,13 +623,20 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             int total = p.getTotalScore() + p.getCurrentScore();
             String line = p.getName() + "  —  " + total + " VP   (Last Cauldron Space: " + p.getPot().getLastSpace() + ")";
             drawText(g2, line, 960, py + 220 + i * 65, pw - 100, 26,
-                    p == winner ? new Color(255, 230, 140) : new Color(240, 230, 210));
+                    winners.contains(p) ? new Color(255, 230, 140) : new Color(240, 230, 210));
         }
 
         if (scrollImage != null) {
-            g2.drawImage(scrollImage, newGameButton.x, newGameButton.y, newGameButton.width, newGameButton.height, null);
+            g2.drawImage(scrollImage, finalScoreboardButton.x, finalScoreboardButton.y,
+                    finalScoreboardButton.width, finalScoreboardButton.height, null);
+            g2.drawImage(scrollImage, newGameButton.x, newGameButton.y,
+                    newGameButton.width, newGameButton.height, null);
         }
-        drawText(g2, "PLAY AGAIN", newGameButton.x + newGameButton.width / 2, newGameButton.y + 62, 300, 26, new Color(65, 34, 17));
+        drawText(g2, "VIEW FINAL SCOREBOARD",
+                finalScoreboardButton.x + finalScoreboardButton.width / 2,
+                finalScoreboardButton.y + 48, 350, 21, new Color(65, 34, 17));
+        drawText(g2, "PLAY AGAIN", newGameButton.x + newGameButton.width / 2,
+                newGameButton.y + 62, 300, 26, new Color(65, 34, 17));
     }
 
     private void drawText(Graphics2D g2, String text, int x, int y, int width, int size, Color color) {
@@ -616,8 +720,21 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         int y = e.getY() * ART_HEIGHT / getHeight();
         setupBoxes();
 
+        if (bagContentsOpen) {
+            if (bagContentsCloseButton.contains(x, y)) {
+                bagContentsOpen = false;
+                bagContentsPlayer = -1;
+            }
+            repaint();
+            return;
+        }
+
         if (g.getPhase() == QuacksGame.Phase.END) {
-            if (newGameButton.contains(x, y)) QuacksRunner.showPlayers();
+            if (finalScoreboardButton.contains(x, y)) {
+                showScoringTrackPanel(numPlayers);
+            } else if (newGameButton.contains(x, y)) {
+                QuacksRunner.showPlayers();
+            }
             return;
         }
 
@@ -664,6 +781,19 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         } else if (pt == QuacksGame.PromptType.EXPLOSION_REWARD) {
             if (keepVPBox[promptIdx].contains(x, y)) g.chooseExplosionReward(promptIdx, true);
             else if (keepCoinsBox[promptIdx].contains(x, y)) g.chooseExplosionReward(promptIdx, false);
+        } else if (g.getPhase() == QuacksGame.Phase.FORTUNE && g.getCurrentFortune() == null) {
+            boolean openedBag = false;
+            for (int i = 0; i < numPlayers; i++) {
+                if (bagBox[i].contains(x, y)) {
+                    bagContentsPlayer = i;
+                    bagContentsOpen = true;
+                    openedBag = true;
+                    break;
+                }
+            }
+            if (!openedBag && (fortune.contains(x, y) || scroll.contains(x, y))) {
+                g.revealFortuneCard();
+            }
         } else if (instruction.contains(x, y)) {
             showInstructionsPanel(true);
         } else if (scoreboard.contains(x, y)) {

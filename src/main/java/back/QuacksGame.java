@@ -116,14 +116,25 @@ public class QuacksGame {
     }
 
     public void startNewRound() {
-        for (Player p : players) {
-            p.roundReset();
-        }
+        // Round 9 is the final round. Commit its score without resetting the
+        // cauldrons/bags: the final board positions are needed for tie-breaking
+        // and should remain visible on the scoreboard/game-over screen.
         if (round >= 9) {
+            for (Player p : players) {
+                p.finishGameRound();
+            }
             phase = Phase.END;
             promptType = PromptType.NONE;
-            lastLog = "GAME OVER! Winner: " + getWinner().getName();
+            promptPlayerIndex = -1;
+            evaluationReadyForBuying = false;
+            clearModal();
+            lastLog = "GAME OVER! Winner(s): " + getWinners().stream()
+                    .map(Player::getName).collect(java.util.stream.Collectors.joining(", "));
             return;
+        }
+
+        for (Player p : players) {
+            p.roundReset();
         }
 
         round++;
@@ -1004,17 +1015,31 @@ public class QuacksGame {
         }
     }
 
-    public Player getWinner() {
-        Player best = players.get(0);
-        for (int i = 1; i < players.size(); i++) {
-            Player cand = players.get(i);
-            int candVP = cand.getTotalScore() + cand.getCurrentScore();
-            int bestVP = best.getTotalScore() + best.getCurrentScore();
-            if (candVP > bestVP || (candVP == bestVP && cand.getPot().getLastSpace() > best.getPot().getLastSpace())) {
-                best = cand;
+    public ArrayList<Player> getWinners() {
+        int bestVP = Integer.MIN_VALUE;
+        int bestLastSpace = Integer.MIN_VALUE;
+        ArrayList<Player> winners = new ArrayList<>();
+
+        for (Player candidate : players) {
+            int vp = candidate.getTotalScore() + candidate.getCurrentScore();
+            int lastSpace = candidate.getPot().getLastSpace();
+
+            if (vp > bestVP || (vp == bestVP && lastSpace > bestLastSpace)) {
+                bestVP = vp;
+                bestLastSpace = lastSpace;
+                winners.clear();
+                winners.add(candidate);
+            } else if (vp == bestVP && lastSpace == bestLastSpace) {
+                winners.add(candidate);
             }
         }
-        return best;
+        return winners;
+    }
+
+    // Kept for callers that need one representative winner. Use getWinners()
+    // when displaying the result so exact ties are shown as shared victories.
+    public Player getWinner() {
+        return getWinners().get(0);
     }
 
     public ArrayList<Player> getPlayers() { return players; }
