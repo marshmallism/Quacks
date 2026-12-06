@@ -741,6 +741,24 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         QuacksGame.PromptType pt = g.getPromptType();
         int promptIdx = g.getPromptPlayerIndex();
 
+        // Bag inspection must be checked before other phase/prompt handlers.
+        // This keeps the bag clickable during round setup, before the Fortune card is revealed.
+        if (g.getPhase() == QuacksGame.Phase.FORTUNE && g.getCurrentFortune() == null) {
+            for (int i = 0; i < numPlayers; i++) {
+                if (bagBox[i].contains(x, y)) {
+                    bagContentsPlayer = i;
+                    bagContentsOpen = true;
+                    repaint();
+                    return;
+                }
+            }
+            if (fortune.contains(x, y) || scroll.contains(x, y)) {
+                g.revealFortuneCard();
+                repaint();
+                return;
+            }
+        }
+
         if (pt == QuacksGame.PromptType.MODAL_CHOICE) {
             for (int i = 0; i < modalOptionBoxes.size(); i++) {
                 if (modalOptionBoxes.get(i).contains(x, y)) {
@@ -781,19 +799,6 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         } else if (pt == QuacksGame.PromptType.EXPLOSION_REWARD) {
             if (keepVPBox[promptIdx].contains(x, y)) g.chooseExplosionReward(promptIdx, true);
             else if (keepCoinsBox[promptIdx].contains(x, y)) g.chooseExplosionReward(promptIdx, false);
-        } else if (g.getPhase() == QuacksGame.Phase.FORTUNE && g.getCurrentFortune() == null) {
-            boolean openedBag = false;
-            for (int i = 0; i < numPlayers; i++) {
-                if (bagBox[i].contains(x, y)) {
-                    bagContentsPlayer = i;
-                    bagContentsOpen = true;
-                    openedBag = true;
-                    break;
-                }
-            }
-            if (!openedBag && (fortune.contains(x, y) || scroll.contains(x, y))) {
-                g.revealFortuneCard();
-            }
         } else if (instruction.contains(x, y)) {
             showInstructionsPanel(true);
         } else if (scoreboard.contains(x, y)) {
