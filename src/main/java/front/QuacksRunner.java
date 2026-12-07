@@ -100,8 +100,8 @@ public class QuacksRunner {
         else showStartScreen();
     }
 
-    public static void showScoringTrackPanel(int numPlayers) {
-        scoringPanel = new ScoringTrackPanel(numPlayers);
+    public static void showScoringTrackPanel(QuacksGame game) {
+        scoringPanel = new ScoringTrackPanel(game);
         show(scoringPanel);
     }
 }

@@ -7,7 +7,6 @@ import java.awt.image.*;
 import java.util.ArrayList;
 import javax.imageio.ImageIO;
 import javax.swing.*;
-import java.io.*;
 
 
 public class InstructionsPanel extends JPanel implements MouseListener {
@@ -37,9 +36,9 @@ public class InstructionsPanel extends JPanel implements MouseListener {
     public InstructionsPanel() {
         pageNum = 0;
         try {
-            background = ImageIO.read(new File("src/main/resources/Background/StartScreen.png"));
+            background = ImageIO.read(InstructionsPanel.class.getResource("/Background/StartScreen.png"));
             for (int i = 0; i < 3; i++) {
-                BufferedImage full = ImageIO.read(new File("src/main/resources/Background/Instructions" + (i + 1) + ".png"));
+                BufferedImage full = ImageIO.read(InstructionsPanel.class.getResource("/Background/Instructions" + (i + 1) + ".png"));
                 pages.add(full.getSubimage(CARD_X[i], CARD_Y[i], CARD_WIDTH, CARD_HEIGHT));
             }
         } catch (Exception e) {

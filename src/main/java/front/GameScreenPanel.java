@@ -59,6 +59,9 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     Rectangle[] options = new Rectangle[16];
 
     // books in the middle, left column first then right column
+    private static final ChipColor[] BOOK_COLORS = {
+            ChipColor.BLUE, ChipColor.RED, ChipColor.PURPLE, ChipColor.GREEN, ChipColor.YELLOW
+    };
     Rectangle[] bookBox = {
             new Rectangle(719, 156, 198, 127), new Rectangle(719, 313, 198, 127), new Rectangle(719, 471, 198, 127),
             new Rectangle(1002, 156, 191, 127), new Rectangle(1002, 307, 191, 127)};
@@ -100,6 +103,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private Rectangle[] tierBoxes = new Rectangle[3];
     private Chip pendingChip;
     private int pendingChipPlayer = -1;
+    private int nextSharedDraw = -1;
     private ChipColor selectedColor;
     private IngredientBook selectedBook;
     private int selectedBookIndex = -1;
@@ -120,6 +124,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private int activeBuyer = -1;
     private int[] bonusDieRolls;
     private int[] dieRolls;
+    private boolean bonusDieTie;
     private boolean resolvingFortune;
     private FortunePrompt fortunePrompt;
     private int selectedFortuneOption;
@@ -220,13 +225,11 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 emptyFlask = gameImages[flaskIndex[0]];
             }
 
-            // which books show up depends on the set and how many players
-            String black = numPlayers == 2 ? "2players" : "3plus_players";
-            books.add(readBook("orange_pumpkin_all-sets"));
             books.add(readBook("blue_crowskull_set" + set));
             books.add(readBook("red_toadstool_set" + set));
-            books.add(readBook("black_hawkmoth_" + black));
+            books.add(readBook("purple_ghostsbreath_set" + set));
             books.add(readBook("green_spider_set" + set));
+            books.add(readBook("yellow_mandrake_set" + set));
 
         } catch (Exception e) {
             throw new IOException("Could not load the images for the game screen.", e);
@@ -337,6 +340,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawShopPrompt(g2);
         drawRubyContinue(g2);
         drawFortunePrompt(g2);
+        if (g.getPhase() == QuacksGame.Phase.END) drawGameOver(g2);
     }
 
     // round box and the instruction/scoreboard image
@@ -363,13 +367,18 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             default -> phaseTitle = "";
         }
         drawText(g2, phaseTitle, 280, 101, 455, 20, new Color(255, 226, 164));
+        if (bonusDieTie) {
+            drawText(g2, "BONUS DIE TIE", 280, 149, 455, 20, new Color(55, 32, 14));
+        }
 
         g2.drawImage(instructionScoreboardPlank, 590, 0, 757, 155, null);
     }
 
     private void drawBooks(Graphics2D g2) {
         for (int i = 0; i < books.size(); i++) {
-            drawFit(g2, books.get(i), bookBox[i]);
+            if (g.isIngredientUnlocked(BOOK_COLORS[i])) {
+                drawFit(g2, books.get(i), bookBox[i]);
+            }
         }
     }
 
@@ -699,6 +708,31 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     }
 
     // ---------------------------------------------------------------- game actions
+    private void drawFromBag(int index) {
+        if (!roundRunning()) return;
+        if (g.getRound() == 9) {
+            if (nextSharedDraw >= 0) return;
+            nextSharedDraw = 0;
+            continueSharedDraw();
+        } else {
+            Player player = g.getPlayers().get(index);
+            if (canDraw(player)) drawChip(player, index);
+        }
+    }
+
+    private void continueSharedDraw() {
+        // Finish the same draw for the other players after a flask choice.
+        while (nextSharedDraw < numPlayers && !waitingForFlask) {
+            int index = g.playerInTurnOrder(nextSharedDraw++);
+            Player player = g.getPlayers().get(index);
+            if (canDraw(player)) drawChip(player, index);
+        }
+        if (!waitingForFlask) {
+            nextSharedDraw = -1;
+            checkAllDone();
+        }
+    }
+
     // pulls the next chip out of the bag and puts it in the cauldron
     private void drawChip(Player p, int index) {
         if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase)
@@ -748,7 +782,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     // if everyone stopped or blew up then brewing is done
     private void checkAllDone() {
-        if (g.allPlayersDone() && g.getPhase() != QuacksGame.Phase.EVALUATION)
+        if (nextSharedDraw < 0 && g.getPhase() == QuacksGame.Phase.POTION && g.allPlayersDone())
             beginEvaluation();
     }
 
@@ -922,6 +956,19 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawText(g2, message, 960, 475, 700, 25, new Color(255, 245, 220));
     }
 
+    private void drawGameOver(Graphics2D g2) {
+        List<Player> winners = g.getWinners();
+        Player winner = winners.getFirst();
+        int points = winner.getTotalScore() + winner.getCurrentScore();
+        if (winners.size() == 1) {
+            drawPanel(g2, winner.getName() + " wins!", points + " VP");
+        } else {
+            StringJoiner names = new StringJoiner(", ");
+            for (Player player : winners) names.add(player.getName());
+            drawPanel(g2, "Tied winners", names + " with " + points + " VP each");
+        }
+    }
+
     private void drawChoice(Graphics2D g2, Rectangle b, String text, Color accent) {
         // Larger parchment-and-walnut button, matching the game's wooden board.
         g2.setColor(new Color(35, 18, 8, 85));
@@ -1040,6 +1087,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         }
 
         ArrayList<Player> winners = new QuacksUtility().getBonusDieWinners(g.getPlayers());
+        bonusDieTie = winners.size() > 1;
         for (int i = 0; i < numPlayers; i++) {
             Player player = g.getPlayers().get(i);
             if (winners.contains(player)) {
@@ -1054,13 +1102,14 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
         resolveBlackChips();
         for (int i = 0; i < numPlayers; i++) {
-            Player p = g.getPlayers().get(i);
+            int index = g.playerInTurnOrder(i);
+            Player p = g.getPlayers().get(index);
             ArrayList<PlacedChip> placed = p.getPot().getPlacedChips();
             if (g.getSet() == 1) {
                 for (int j = Math.max(0, placed.size() - 2); j < placed.size(); j++) {
                     if (placed.get(j).getChip().getColor() == ChipColor.GREEN) {
                         p.addRubies(1);
-                        rubiesEarned[i]++;
+                        rubiesEarned[index]++;
                     }
                 }
             }
@@ -1107,14 +1156,14 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     private void resolveBlackChips() {
         for (int i = 0; i < numPlayers; i++) {
-            int count = blackChipCount(g.getPlayers().get(i));
+            Player player = g.getPlayers().get(i);
+            int count = blackChipCount(player);
+            if (count == 0) continue;
             if (numPlayers == 2) {
                 int other = blackChipCount(g.getPlayers().get(1 - i));
-                if (count == other) {
-                    playerCoins[i]++;
-                } else if (count > other) {
-                    playerCoins[i]++;
-                    g.getPlayers().get(i).addRubies(1);
+                if (count >= other) player.moveDroplet(1);
+                if (count > other) {
+                    player.addRubies(1);
                     rubiesEarned[i]++;
                 }
                 continue;
@@ -1130,19 +1179,29 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 }
             }
             if (beaten > 0)
-                playerCoins[i]++;
+                player.moveDroplet(1);
             if (beaten == neighbors && neighbors > 0) {
-                g.getPlayers().get(i).addRubies(1);
+                player.addRubies(1);
                 rubiesEarned[i]++;
             }
         }
     }
 
     private void resolvePurpleChips() {
+        if (g.getSet() == 4) {
+            resolvingFortune = true;
+            try {
+                g.applyPurpleExchanges(this::chooseFortuneOption);
+            } finally {
+                resolvingFortune = false;
+            }
+            return;
+        }
         if (g.getSet() != 1)
             return;
 
-        for (int i = 0; i < numPlayers; i++) {
+        for (int turn = 0; turn < numPlayers; turn++) {
+            int i = g.playerInTurnOrder(turn);
             Player p = g.getPlayers().get(i);
             int count = 0;
             for (PlacedChip pc : p.getPot().getPlacedChips()) {
@@ -1278,6 +1337,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         }
         Arrays.fill(dieRolls, -1);
         Arrays.fill(bonusDieRolls, -1);
+        bonusDieTie = false;
         Arrays.fill(evaluated, false);
         Arrays.fill(buyingDone, false);
         Arrays.fill(refillDone, false);
@@ -1303,9 +1363,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private void chooseBook(int index) {
         if (activeBuyer < 0 || index < 0 || index >= books.size() || buysMade[activeBuyer] >= 2)
             return;
-        ChipColor[] colors = {ChipColor.ORANGE, ChipColor.BLUE, ChipColor.RED, ChipColor.BLACK, ChipColor.GREEN};
-        ChipColor color = colors[index];
-        if (boughtColors[activeBuyer].contains(color))
+        ChipColor color = BOOK_COLORS[index];
+        if (!g.isIngredientUnlocked(color) || boughtColors[activeBuyer].contains(color))
             return;
         selectedColor = color;
         selectedBookIndex = index;
@@ -1355,6 +1414,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             } else {
                 placeDrawnChip(playerIndex, chip);
             }
+            if (nextSharedDraw >= 0) continueSharedDraw();
         } else if (waitingForExplosionChoice && evalPlayer == playerIndex) {
             chooseExplosionReward(yes);
         } else if (waitingForRefill && !refillDone[playerIndex]) {
@@ -1404,11 +1464,13 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         if (resolvingFortune) return;
         setupBoxes();
 
-        if (evaluationReadyForBuying && !shopOpened && goToShopButton.contains(x, y)) {
+        if (scoreboard.contains(x, y)) {
+            showScoringTrackPanel(g);
+        } else if (evaluationReadyForBuying && !shopOpened && goToShopButton.contains(x, y)) {
             openShop();
         } else if (waitingForFlask) {
             int i = pendingChipPlayer;
-            if (flaskYesBox[i].contains(x, y))
+            if (flaskYesBox[i].contains(x, y) || flaskBox[i].contains(x, y))
                 handleYesNo(i, true);
             else if (flaskNoBox[i].contains(x, y))
                 handleYesNo(i, false);
@@ -1460,17 +1522,19 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             }
         } else if (instruction.contains(x, y)) {
             showInstructionsPanel(true);
-        } else if (scoreboard.contains(x, y)) {
-            showScoringTrackPanel(numPlayers);
         } else if (g.getPhase() == QuacksGame.Phase.FORTUNE && (scroll.contains(x, y) || fortune.contains(x, y))) {
             advanceFortune();
         } else if (g.getPhase() == QuacksGame.Phase.POTION) {
             for (int i = 0; i < g.getPlayers().size(); i++) {
                 Player p = g.getPlayers().get(i);
-                if (drawBox[i].contains(x, y) && canDraw(p))
-                    drawChip(p, i);
-                else if (stopBox[i].contains(x, y) && canStop(p))
-                    stopPlayer(p);
+                if (stopBox[i].contains(x, y)) {
+                    if (canStop(p)) stopPlayer(p);
+                    break;
+                }
+                if (bagBox[i].contains(x, y)) {
+                    drawFromBag(i);
+                    break;
+                }
             }
         }
         repaint();
@@ -1497,8 +1561,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             if (e.getKeyCode() == DRAW_KEYS[i]) {
                 if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase || waitingForRefill)
                     handleYesNo(i, true);
-                else if (canDraw(g.getPlayers().get(i)))
-                    drawChip(g.getPlayers().get(i), i);
+                else
+                    drawFromBag(i);
             } else if (e.getKeyCode() == STOP_KEYS[i]) {
                 if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase || waitingForRefill)
                     handleYesNo(i, false);

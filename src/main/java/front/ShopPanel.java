@@ -93,8 +93,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
             System.err.println("Could not load ShopPanel background artwork: " + e.getMessage());
         }
         for (int i = 0; i < bookNames.length; i++) {
-            if ((bookColors[i] == ChipColor.YELLOW && game.getRound() < 2)
-                    || (bookColors[i] == ChipColor.PURPLE && game.getRound() < 3)) continue;
+            if (!game.isIngredientUnlocked(bookColors[i])) continue;
             try {
                 bookImages[i] = ImageIO.read(Objects.requireNonNull(
                         ShopPanel.class.getResource("/Sets/" + bookNames[i])));
@@ -141,8 +140,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
         int shown = 0;
         for (int i = 0; i < bookColors.length; i++) {
             ChipColor color = bookColors[i];
-            if (color == ChipColor.YELLOW && game.getRound() < 2) continue;
-            if (color == ChipColor.PURPLE && game.getRound() < 3) continue;
+            if (!game.isIngredientUnlocked(color)) continue;
             int col = shown % 3;
             int row = shown / 3;
             int x = startX + col * (cellW + gapX);
@@ -288,8 +286,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
             repaint();
             return;
         }
-        if ((color == ChipColor.YELLOW && game.getRound() < 2)
-                || (color == ChipColor.PURPLE && game.getRound() < 3)) {
+        if (!game.isIngredientUnlocked(color)) {
             message = "That ingredient book is not unlocked yet.";
             repaint();
             return;

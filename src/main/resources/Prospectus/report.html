@@ -1,0 +1,833 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quacks | Replacement JAR test report</title>
+<style>body{max-width:1160px;margin:3rem auto;padding:0 4%;font:16px/1.55 system-ui;color:#182c35}h2,section{margin-top:3rem;border-top:2px solid #15656b;padding-top:1rem}a{color:#075c81}table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{text-align:left;vertical-align:top;padding:.7rem;border-bottom:1px solid #ccd8da}thead,summary{background:#e8f2f1}small{display:block}.FAIL{color:#a12a23;font-weight:bold}.PASS{color:#09643f;font-weight:bold}div{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1rem;margin:1rem 0}img{width:100%;display:block}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{padding:.6rem;cursor:pointer}code{overflow-wrap:anywhere}@media print{section{break-before:page}tr{break-inside:avoid}}</style>
+<h1>Quacks of Quedlinburg</h1><p>Replacement JAR · Team Shravni R · Prospectus section 7.A · December 6, 2026</p>
+<a href="#results">Batch results</a> · <a href="#method">JAR and controls</a> · <a href="full.txt">Full 64-page extraction</a> · <a href="cases.txt">Original test wording</a> · <a href="batch/log.txt">Console log</a>
+<h2>All 16 prospectus cases</h2><p>Python pypdf extracted all pages in layout mode. The table preserves the document’s wording. IDs 1 and 5 label the two unnumbered cases. Setup follows the actual menu order.</p>
+<table><thead><tr><th>Case</th><th>Preconditions</th><th>Inputs and actions</th><th>Expected results</th></tr></thead><tr><th>1 Game Setup<small>p. 57</small></th><td>
+ Number of players are chosen
+ User is on the start screen
+ </td><td>
+ User clicks “Start”
+ Players are given starting resources
+ User chooses set of ingredients to use
+ The Fortune Teller cards are shuffled
+ The scoring track is initialized with default values
+ </td><td>
+ All players have 1 orange chip, 1 green chip, 1 white 3-chip, 2 white 2-chips, and
+ 4 white 1-chips
+ All players have droplets on the 0 space
+ All players have full flasks
+ All players have 1 ruby
+ The set of ingredients in play is the chosen set, and only the green, blue and red
+ books are displayed
+ The scoring track has the flame on the 1-space and all 4 seal tiles on the default
+ position
+
+
+</td></tr><tr><th>2.1 Drawing ingredients<small>p. 57</small></th><td>
+ It is a player’s turn
+ Potion is 1 white chip away from exploding
+ The potion does not contain any blue chips from set 2
+ </td><td>
+ Player draws a white chip from their bag
+ The white chip is placed in the potion
+ The player is prompted to choose either VP or coins
+ </td><td>
+ The player’s pot is exploded
+ The player’s VP or coins are updated according to their choice
+ The player can’t draw any more ingredients or use their flask
+
+
+
+
+
+
+</td></tr><tr><th>2.2 Immediate chip actions<small>p. 58</small></th><td>
+ It is a player’s turn
+ The player’s bag contains red, yellow, or blue chips
+ </td><td>
+ The player draws a red, yellow, or blue chip
+ </td><td>
+ The player’s stats are updated accordingly, or it is visually evident of the chip’s
+ effect (ex: Blue set 4 chips give the player 1 VP immediately after placing them
+ on a ruby space)
+
+</td></tr><tr><th>2.3 Delayed chip actions<small>p. 58</small></th><td>
+ It is Evaluation Phase B
+ The player’s bag contains black, green or purple chips
+ </td><td>
+ Chip actions are evaluated beginning with the start player
+ </td><td>
+ All player’s stats are updated accordingly, or it is visually evident of the chip’s
+ effect (ex: Purple set 4 chips prompt players to exchange chips)
+
+</td></tr><tr><th>2.4 Using a flask<small>p. 58</small></th><td>
+ The last chip the player drew was white
+ The potion has not exploded
+ </td><td>
+ The player clicks on the flask
+ </td><td>
+ The flask is now empty
+ The last white chip the player drew is put back into their bag
+ The explosion meter decreases by the value on the white chip
+
+
+
+
+
+
+
+
+</td></tr><tr><th>2.5 Selling a potion<small>p. 59</small></th><td>
+ The player is still in play (not exploded or sold potion)
+ </td><td>
+ The player clicks on the prompt to stop drawing
+ </td><td>
+ The player is unable to draw any more ingredients
+ The player’s VP and coins are correct according to the space after the last chip
+ placed
+
+</td></tr><tr><th>2.6 Drawing simultaneously<small>p. 59</small></th><td>
+ It is currently the potion phase of the last round
+ No players have drawn any ingredients
+ </td><td>
+ The user clicks on any bag
+ Chip actions are carried out
+ </td><td>
+ All players have drawn at one chip (excluding extra chips from chip actions)
+ All players’ scores match their current scoring space
+ Chip actions work as expected
+
+
+</td></tr><tr><th>3.1 Fortune Teller cards<small>p. 59</small></th><td>
+ It is the beginning of a turn
+ A Fortune Teller card has not been drawn yet
+ The Fortune Teller cards are shuffled
+ </td><td>
+ A new Fortune Teller card is drawn from the deck and put into effect
+ </td><td>
+ If the card is purple, it is applied immediately
+ If the card is blue, it is applied during the turn or at the end of the turn
+ The card is put into the discard pile at the end of the turn
+
+
+
+
+
+
+
+</td></tr><tr><th>3.2 Rat tails<small>p. 60</small></th><td>
+ It is past the second round
+ Players have rats between them on the Scoring Track
+ </td><td>
+ The user clicks to proceed after the Fortune Teller card is read out
+ </td><td>
+ Players have moved rat stones according to the number of rats between them
+ and the player in the lead
+
+</td></tr><tr><th>3.3 Turn indicator<small>p. 60</small></th><td>
+ It is Evaluation Phase F, turn 1
+ Players are finished spending rubies
+ The flame marker is on the first space
+ </td><td>
+ The user clicks to proceed to the next turn
+ </td><td>
+ The flame marker is on the second space
+ The yellow ingredient book is revealed
+
+
+</td></tr><tr><th>4.1 Bonus die<small>p. 60</small></th><td>
+ It is Evaluation Phase A
+ The die roll is random
+ Two highest-scoring players ended on the same scoring space
+ The players’ potions did not explode
+ </td><td>
+ Both players roll the bonus die
+ </td><td>
+ It is acknowledged that there was a tie
+ Both players have updated stats based on the die roll
+
+
+
+
+
+
+
+</td></tr><tr><th>4.2 Rubies<small>p. 61</small></th><td>
+ At least one player has ended on a scoring space with a ruby
+ It is Evaluation Phase C
+ </td><td>
+ Players who have rubies on their scoring space recieve one ruby
+ </td><td>
+ All selected players have one extra ruby displayed in their stats, regardless if
+ their potion exploded or not
+
+</td></tr><tr><th>4.3 Victory Points<small>p. 61</small></th><td>
+ It is Evaluation Phase D
+ At least one player’s potion has exploded
+ </td><td>
+ All players with potions that have not exploded recieve victory points
+ accordingly
+ Players with potions that have exploded are prompted to choose between
+ victory points or coins
+ </td><td>
+ If the player chose victory points, they recieve them accordingly and are
+ excluded from buying chips
+ Players’ scoring markers are moved on the Scoring Track accordingly
+
+</td></tr><tr><th>4.4 Buy chips<small>p. 61</small></th><td>
+ It is Evaluation Phase E
+ At least one player has coins to buy chips
+ </td><td>
+ The player buys 1 chip
+ The player tries to buy another chip of the same color
+ The player tries to buy a chip that is too expensive
+ The player buys a different-colored chip they can afford
+ </td><td>
+ The player receives the initial chip they buy
+ The player is rejected from buying the second and third chip
+ The player receives the last chip they buy
+
+
+
+
+
+</td></tr><tr><th>4.5 End of turn<small>p. 62</small></th><td>
+ It is Evaluation Phase F
+ At least one player has 2 rubies
+ </td><td>
+ The player is prompted to either move their droplet, fill up their flask, or save
+ their rubies
+ The player chooses to move their droplet and ends the turn
+ </td><td>
+ The player’s droplet is moved by 1 space
+ All players‘ rat stones are removed from the pot
+ The start player rotates clockwise
+
+</td></tr><tr><th>5 End of Game<small>p. 62</small></th><td>
+ It is the end of turn 9
+ There are two players with the same amount of victory points
+ One of the two players has a more filled up pot
+ </td><td>
+ The game scores each according to victory points, then amount filled in pot
+ </td><td>
+ The player with the more filled up pot is declared as the winner
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</td></tr></table>
+<h2 id="results">9 passed · 7 failed · 127 screenshots</h2>
+<p>Each row links to the complete sequence. One failed requirement fails the case. Broad chip and Fortune cases use selected examples. Passing results cover the scenarios shown.</p>
+<table><thead><tr><th>Case</th><th>Result</th><th>Observed behavior</th><th>Evidence</th></tr></thead><tr><th><a href="#c1">1 Game Setup</a></th><td class="FAIL">FAIL</td><td>All four inventories, droplets, full flasks, rubies and set selection matched. Five books appeared, including orange and black. The track showed only the background, without the initial flame or player markers.</td><td><a href="#c1">6 images</a></td></tr><tr><th><a href="#c2.1">2.1 Drawing ingredients</a></th><td class="PASS">PASS</td><td>White total 7 became 8 and exploded. Further drawing and flask use were blocked. After the other player stopped, separate runs awarded either 1 VP or 9 coins.</td><td><a href="#c2.1">10 images</a></td></tr><tr><th><a href="#c2.2">2.2 Immediate chip actions</a></th><td class="PASS">PASS</td><td>Set 1 red advanced two after orange. Yellow returned the previous white chip. Set 4 blue landed on ruby space 5 and immediately added 1 VP.</td><td><a href="#c2.2">6 images</a></td></tr><tr><th><a href="#c2.3">2.3 Delayed chip actions</a></th><td class="FAIL">FAIL</td><td>Set 1 produced ruby and VP rewards. With three set 4 purple chips and exchange candidates available, evaluation went straight to shopping without the exchange prompt.</td><td><a href="#c2.3">6 images</a></td></tr><tr><th><a href="#c2.4">2.4 Using a flask</a></th><td class="PASS">PASS</td><td>Functional pass with a control difference. Clicking the flask image alone did nothing. Choosing Yes returned the same white 2, emptied the flask and left the effective white total at 1. The game holds the chip pending instead of raising and lowering the meter. A bust could not be rescued.</td><td><a href="#c2.4">6 images</a></td></tr><tr><th><a href="#c2.5">2.5 Selling a potion</a></th><td class="FAIL">FAIL</td><td>Stop blocked further draws and awarded 1 VP. Space 6 paid 7 coins instead of 6. GameScreenPanel.resolveBlackChips adds a coin for equal black counts even at zero versus zero.</td><td><a href="#c2.5">4 images</a></td></tr><tr><th><a href="#c2.6">2.6 Drawing simultaneously</a></th><td class="FAIL">FAIL</td><td>One round-nine bag click drew only for Player 1. Yellow advanced two correctly. Player 2 needed a separate draw. Evaluation paid 4 and 3 coins instead of 3 and 2, consistent with the zero-black bonus.</td><td><a href="#c2.6">5 images</a></td></tr><tr><th><a href="#c3.1">3.1 Fortune Teller cards</a></th><td class="PASS">PASS</td><td>Beginner’s Bonus gave both tied players a green chip on confirmation. Pumpkin Patch Party boosted orange during brewing. Both cards left the deck and cleared on round change. No separate discard pile was verified.</td><td><a href="#c3.1">23 images</a></td></tr><tr><th><a href="#c3.2">3.2 Rat tails</a></th><td class="PASS">PASS</td><td>At 0 versus 8 VP in round 3, the trailing stone moved three spaces and the leader stayed at zero. The trailing player’s orange 1 landed on space 4.</td><td><a href="#c3.2">4 images</a></td></tr><tr><th><a href="#c3.3">3.3 Turn indicator</a></th><td class="FAIL">FAIL</td><td>Round 2 started and yellow appeared in the shop. The scoring track still had turn 0 and no visible flame. The track panel paints only its background.</td><td><a href="#c3.3">12 images</a></td></tr><tr><th><a href="#c4.1">4.1 Bonus die</a></th><td class="PASS">PASS</td><td>Both tied players received visible automatic die rewards, one ruby and two VP respectively. Their stats matched. I counted both displayed rolls as tie acknowledgment. There was no separate tie message.</td><td><a href="#c4.1">3 images</a></td></tr><tr><th><a href="#c4.2">4.2 Rubies</a></th><td class="PASS">PASS</td><td>Both players went from one ruby to two on scoring spaces 9 and 5, including the exploded player.</td><td><a href="#c4.2">3 images</a></td></tr><tr><th><a href="#c4.3">4.3 Victory Points</a></th><td class="FAIL">FAIL</td><td>Both earned 1 VP. The exploded player who chose VP could not buy. The track still stored zero for both players and displayed no updated markers.</td><td><a href="#c4.3">11 images</a></td></tr><tr><th><a href="#c4.4">4.4 Buy chips</a></th><td class="PASS">PASS</td><td>Orange cost 3. The shop rejected another orange and a green 4 costing 14. Green 1 cost 4 and entered the bag. Rejected purchases left the budget and bag unchanged.</td><td><a href="#c4.4">10 images</a></td></tr><tr><th><a href="#c4.5">4.5 End of turn</a></th><td class="PASS">PASS</td><td>Spending two rubies advanced the droplet one space. Round 4 cleared the rat stones. The internal first-player order rotated from Player 1 to Player 2.</td><td><a href="#c4.5">9 images</a></td></tr><tr><th><a href="#c5">5 End of Game</a></th><td class="FAIL">FAIL</td><td>With both at 20 VP, Player 2 reached space 2 and Player 1 reached space 1. The game entered END and displayed GAME OVER without declaring Player 2 the winner.</td><td><a href="#c5">9 images</a></td></tr></table>
+<h2 id="method">JAR inspection and controls</h2>
+<p>Quacks-1.1-SNAPSHOT.jar has Manifest-Version 1.0 and Main-Class <code>front.QuacksRunner</code>. Its main method schedules a Swing frame and start screen. SHA-256 <code>238D2F41300B9CFD5543ABA3D1D540544306AC7370E653ECC8334B12829E7B0F</code>. See the <a href="new-api.txt">compiled signatures</a> and <a href="new-bytecode.txt">javap disassembly</a>.</p>
+<p>Click Start Game, a player count and an ingredient set. Click the Fortune card to reveal it and press Enter to continue. Draw and stop use Q/A, P/L, Z/X and N/M in player order. These keys also answer prompts. In the shop select a player, use O for orange or G then 1, 2 or 4 for green, and Enter to finish. Click a ruby choice or continue to finish the round.</p>
+<h3>Repeat the run</h3><p>Run <code>.\run.ps1</code> from this folder in PowerShell with the desktop unlocked. Leave the QA window in focus. The script defaults to the supplied JAR and JDK 26. Override with <code>-Game</code> and <code>-Jdk</code> if needed. It creates a dated output folder. Exit 1 indicates failed checks. An incomplete run raises an error. This report records the reviewed batch only.</p>
+<p><a href="Batch.java">Java Robot driver</a> · <a href="run.ps1">Launcher</a>. The agent runs inside the original java -jar process. It uses Swing navigation to isolate cases, sets up bags, pots, rounds, scores and selected cards in memory, and reads private fields for evidence. The tie test uses a fresh random seed. Other dice use a fixed seed. Robot sends the tested inputs and captures the visible game area. The original game files are unchanged.</p>
+<p>Fixtures skip intervening rounds and force selected card draws. The tests check card removal and clearing, without testing shuffle quality or requiring a separate discard pile object. The score screen has no working return control in the inspected class, so the driver restores the game panel when needed. Review visual requirements again after changing builds, particularly the track, tie indication, exchange prompt and winner.</p>
+<h2>Step evidence</h2><p>Open a thumbnail for the full screenshot. Expand the log to see player state, rewards and checks.</p><section id="c1"><h3>1 Game Setup · <span class="FAIL">FAIL</span></h3><p>All four inventories, droplets, full flasks, rubies and set selection matched. Five books appeared, including orange and black. The track showed only the background, without the initial flame or player markers.</p><details><summary>Inputs, state and assertions</summary><pre>1-01-start.png StartScreenPanel
+1-02-players.png PlayerPanel
+1-03-sets.png PlayerPanel
+1-04-board.png GameScreenPanel
+1-05-resources.png GameScreenPanel
+ round=1 set=1 phase=FORTUNE card=none coins=[0, 0, 0, 0] dice=[-1, -1, -1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 1, WHITE 2, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player3 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, GREEN 1, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player4 bag=[WHITE 1, WHITE 2, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK four players, set one
+ OK starting inventory {GREEN1=1, ORANGE1=1, WHITE1=4, WHITE2=2, WHITE3=1}
+ OK starting inventory {GREEN1=1, ORANGE1=1, WHITE1=4, WHITE2=2, WHITE3=1}
+ OK starting inventory {GREEN1=1, ORANGE1=1, WHITE1=4, WHITE2=2, WHITE3=1}
+ OK starting inventory {GREEN1=1, ORANGE1=1, WHITE1=4, WHITE2=2, WHITE3=1}
+ MISMATCH only three specified books
+1-06-scoreboard.png ScoringTrackPanel
+ round=1 set=1 phase=FORTUNE card=none coins=[0, 0, 0, 0] dice=[-1, -1, -1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 1, WHITE 2, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player3 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, GREEN 1, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player4 bag=[WHITE 1, WHITE 2, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ track positions=[0, 0, 0, 0] turn=0
+</pre></details><div><a href="batch/1-01-start.png"><img loading="lazy" src="batch/1-01-start.png" alt="1-01-start">1-01-start</a><a href="batch/1-02-players.png"><img loading="lazy" src="batch/1-02-players.png" alt="1-02-players">1-02-players</a><a href="batch/1-03-sets.png"><img loading="lazy" src="batch/1-03-sets.png" alt="1-03-sets">1-03-sets</a><a href="batch/1-04-board.png"><img loading="lazy" src="batch/1-04-board.png" alt="1-04-board">1-04-board</a><a href="batch/1-05-resources.png"><img loading="lazy" src="batch/1-05-resources.png" alt="1-05-resources">1-05-resources</a><a href="batch/1-06-scoreboard.png"><img loading="lazy" src="batch/1-06-scoreboard.png" alt="1-06-scoreboard">1-06-scoreboard</a></div><a href="#results">Return to results</a></section><section id="c2.1"><h3>2.1 Drawing ingredients · <span class="PASS">PASS</span></h3><p>White total 7 became 8 and exploded. Further drawing and flask use were blocked. After the other player stopped, separate runs awarded either 1 VP or 9 coins.</p><details><summary>Inputs, state and assertions</summary><pre>2.1-01-seven.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=7 modelSpace=8 white=7 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.1-02-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK no rescue offered on exploding draw
+2.1-03-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK exploded, further draw blocked and no flask
+2.1-04-keyL.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[10, 2] dice=[-1, 1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ OK reward prompt during evaluation
+2.1-05-keepVPBox0.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[0, 2] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ OK exclusive reward
+2.1-06-seven.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=7 modelSpace=8 white=7 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.1-07-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK no rescue offered on exploding draw
+2.1-08-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK exploded, further draw blocked and no flask
+2.1-09-keyL.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[10, 2] dice=[-1, 1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ OK reward prompt during evaluation
+2.1-10-keepCoinsBox0.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[9, 2] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ OK exclusive reward
+</pre></details><div><a href="batch/2.1-01-seven.png"><img loading="lazy" src="batch/2.1-01-seven.png" alt="2.1-01-seven">2.1-01-seven</a><a href="batch/2.1-02-keyQ.png"><img loading="lazy" src="batch/2.1-02-keyQ.png" alt="2.1-02-keyQ">2.1-02-keyQ</a><a href="batch/2.1-03-keyQ.png"><img loading="lazy" src="batch/2.1-03-keyQ.png" alt="2.1-03-keyQ">2.1-03-keyQ</a><a href="batch/2.1-04-keyL.png"><img loading="lazy" src="batch/2.1-04-keyL.png" alt="2.1-04-keyL">2.1-04-keyL</a><a href="batch/2.1-05-keepVPBox0.png"><img loading="lazy" src="batch/2.1-05-keepVPBox0.png" alt="2.1-05-keepVPBox0">2.1-05-keepVPBox0</a><a href="batch/2.1-06-seven.png"><img loading="lazy" src="batch/2.1-06-seven.png" alt="2.1-06-seven">2.1-06-seven</a><a href="batch/2.1-07-keyQ.png"><img loading="lazy" src="batch/2.1-07-keyQ.png" alt="2.1-07-keyQ">2.1-07-keyQ</a><a href="batch/2.1-08-keyQ.png"><img loading="lazy" src="batch/2.1-08-keyQ.png" alt="2.1-08-keyQ">2.1-08-keyQ</a><a href="batch/2.1-09-keyL.png"><img loading="lazy" src="batch/2.1-09-keyL.png" alt="2.1-09-keyL">2.1-09-keyL</a><a href="batch/2.1-10-keepCoinsBox0.png"><img loading="lazy" src="batch/2.1-10-keepCoinsBox0.png" alt="2.1-10-keepCoinsBox0">2.1-10-keepCoinsBox0</a></div><a href="#results">Return to results</a></section><section id="c2.2"><h3>2.2 Immediate chip actions · <span class="PASS">PASS</span></h3><p>Set 1 red advanced two after orange. Yellow returned the previous white chip. Set 4 blue landed on ruby space 5 and immediately added 1 VP.</p><details><summary>Inputs, state and assertions</summary><pre>2.2-01-red.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[RED 1, GREEN 1, WHITE 2, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 3] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.2-02-keyQ.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Red set 1: Red chip moves 1 extra space because at least 1 orange chip is present. 
+ Player1 bag=[GREEN 1, WHITE 2, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 3] pot=3 modelSpace=4 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK red advances two
+2.2-03-yellow.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Red set 1: Red chip moves 1 extra space because at least 1 orange chip is present. 
+ Player1 bag=[YELLOW 1, GREEN 1, WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 3] pot=4 modelSpace=5 white=1 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.2-04-keyQ.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Yellow set 1: Last placed white chip is removed and returned to the player&#x27;s bag. 
+ Player1 bag=[WHITE 3, WHITE 1, WHITE 2, GREEN 1, WHITE 1, WHITE 1, WHITE 1, WHITE 2] pot=5 modelSpace=6 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK yellow returns white
+2.2-05-blue.png GameScreenPanel
+ round=3 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[BLUE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.2-06-keyQ.png GameScreenPanel
+ round=3 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Blue set 4: Player gains 1 victory points for placing a blue chip on a ruby space. 
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK blue on ruby gives one VP
+</pre></details><div><a href="batch/2.2-01-red.png"><img loading="lazy" src="batch/2.2-01-red.png" alt="2.2-01-red">2.2-01-red</a><a href="batch/2.2-02-keyQ.png"><img loading="lazy" src="batch/2.2-02-keyQ.png" alt="2.2-02-keyQ">2.2-02-keyQ</a><a href="batch/2.2-03-yellow.png"><img loading="lazy" src="batch/2.2-03-yellow.png" alt="2.2-03-yellow">2.2-03-yellow</a><a href="batch/2.2-04-keyQ.png"><img loading="lazy" src="batch/2.2-04-keyQ.png" alt="2.2-04-keyQ">2.2-04-keyQ</a><a href="batch/2.2-05-blue.png"><img loading="lazy" src="batch/2.2-05-blue.png" alt="2.2-05-blue">2.2-05-blue</a><a href="batch/2.2-06-keyQ.png"><img loading="lazy" src="batch/2.2-06-keyQ.png" alt="2.2-06-keyQ">2.2-06-keyQ</a></div><a href="#results">Return to results</a></section><section id="c2.3"><h3>2.3 Delayed chip actions · <span class="FAIL">FAIL</span></h3><p>Set 1 produced ruby and VP rewards. With three set 4 purple chips and exchange candidates available, evaluation went straight to shopping without the exchange prompt.</p><details><summary>Inputs, state and assertions</summary><pre>2.3-01-delayed.png GameScreenPanel
+ round=3 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 2, ORANGE 1, WHITE 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1] pot=3 modelSpace=4 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 1, WHITE 3] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.3-02-keyA.png GameScreenPanel
+ round=3 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 2, ORANGE 1, WHITE 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1] pot=3 modelSpace=4 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 1, WHITE 3] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.3-03-keyL.png GameScreenPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[5, 5] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 2, ORANGE 1, WHITE 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1] pot=3 modelSpace=4 white=0 exploded=false stopped=true full=true VP=0+1 rubies=3 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 1, WHITE 3] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ OK green and black rubies, purple VP
+ Black comparison yielded coins=5 droplet=0
+2.3-04-purple.png GameScreenPanel
+ round=3 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[BLUE 1, RED 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 2] pot=3 modelSpace=4 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.3-05-keyA.png GameScreenPanel
+ round=3 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[BLUE 1, RED 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 2] pot=3 modelSpace=4 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.3-06-keyL.png GameScreenPanel
+ round=3 set=4 phase=EVALUATION card=none coins=[5, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[BLUE 1, RED 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 2] pot=3 modelSpace=4 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ MISMATCH set four exchange choice before shopping (inspect screenshot)
+</pre></details><div><a href="batch/2.3-01-delayed.png"><img loading="lazy" src="batch/2.3-01-delayed.png" alt="2.3-01-delayed">2.3-01-delayed</a><a href="batch/2.3-02-keyA.png"><img loading="lazy" src="batch/2.3-02-keyA.png" alt="2.3-02-keyA">2.3-02-keyA</a><a href="batch/2.3-03-keyL.png"><img loading="lazy" src="batch/2.3-03-keyL.png" alt="2.3-03-keyL">2.3-03-keyL</a><a href="batch/2.3-04-purple.png"><img loading="lazy" src="batch/2.3-04-purple.png" alt="2.3-04-purple">2.3-04-purple</a><a href="batch/2.3-05-keyA.png"><img loading="lazy" src="batch/2.3-05-keyA.png" alt="2.3-05-keyA">2.3-05-keyA</a><a href="batch/2.3-06-keyL.png"><img loading="lazy" src="batch/2.3-06-keyL.png" alt="2.3-06-keyL">2.3-06-keyL</a></div><a href="#results">Return to results</a></section><section id="c2.4"><h3>2.4 Using a flask · <span class="PASS">PASS</span></h3><p>Functional pass with a control difference. Clicking the flask image alone did nothing. Choosing Yes returned the same white 2, emptied the flask and left the effective white total at 1. The game holds the chip pending instead of raising and lowering the meter. A bust could not be rescued.</p><details><summary>Inputs, state and assertions</summary><pre>2.4-01-rescue.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 1, GREEN 1] pot=7 modelSpace=8 white=7 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.4-02-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 1, GREEN 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK cannot rescue a bust
+2.4-03-white.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 3, WHITE 1, ORANGE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=1 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.4-04-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=1 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK flask offered
+2.4-05-flaskBox0.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 3, WHITE 1, ORANGE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=1 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.4-06-flaskYesBox0.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 3, WHITE 2, ORANGE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 1, WHITE 2] pot=1 modelSpace=2 white=1 exploded=false stopped=false full=false VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 2, WHITE 1, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK same chip returned, net white sum restored
+</pre></details><div><a href="batch/2.4-01-rescue.png"><img loading="lazy" src="batch/2.4-01-rescue.png" alt="2.4-01-rescue">2.4-01-rescue</a><a href="batch/2.4-02-keyQ.png"><img loading="lazy" src="batch/2.4-02-keyQ.png" alt="2.4-02-keyQ">2.4-02-keyQ</a><a href="batch/2.4-03-white.png"><img loading="lazy" src="batch/2.4-03-white.png" alt="2.4-03-white">2.4-03-white</a><a href="batch/2.4-04-keyQ.png"><img loading="lazy" src="batch/2.4-04-keyQ.png" alt="2.4-04-keyQ">2.4-04-keyQ</a><a href="batch/2.4-05-flaskBox0.png"><img loading="lazy" src="batch/2.4-05-flaskBox0.png" alt="2.4-05-flaskBox0">2.4-05-flaskBox0</a><a href="batch/2.4-06-flaskYesBox0.png"><img loading="lazy" src="batch/2.4-06-flaskYesBox0.png" alt="2.4-06-flaskYesBox0">2.4-06-flaskYesBox0</a></div><a href="#results">Return to results</a></section><section id="c2.5"><h3>2.5 Selling a potion · <span class="FAIL">FAIL</span></h3><p>Stop blocked further draws and awarded 1 VP. Space 6 paid 7 coins instead of 6. GameScreenPanel.resolveBlackChips adds a coin for equal black counts even at zero versus zero.</p><details><summary>Inputs, state and assertions</summary><pre>2.5-01-sell.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2] pot=5 modelSpace=6 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 3, ORANGE 1, GREEN 1, WHITE 1] pot=8 modelSpace=9 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.5-02-stopBox0.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 3, ORANGE 1, GREEN 1, WHITE 1] pot=8 modelSpace=9 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.5-03-keyQ.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 3, ORANGE 1, GREEN 1, WHITE 1] pot=8 modelSpace=9 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.5-04-keyL.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[7, 10] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 3, ORANGE 1, GREEN 1, WHITE 1] pot=8 modelSpace=9 white=0 exploded=false stopped=true full=true VP=0+1 rubies=2 drop=1 rats=0 stone=0
+ MISMATCH stop blocks draw, space six pays 6 coins and 1 VP
+</pre></details><div><a href="batch/2.5-01-sell.png"><img loading="lazy" src="batch/2.5-01-sell.png" alt="2.5-01-sell">2.5-01-sell</a><a href="batch/2.5-02-stopBox0.png"><img loading="lazy" src="batch/2.5-02-stopBox0.png" alt="2.5-02-stopBox0">2.5-02-stopBox0</a><a href="batch/2.5-03-keyQ.png"><img loading="lazy" src="batch/2.5-03-keyQ.png" alt="2.5-03-keyQ">2.5-03-keyQ</a><a href="batch/2.5-04-keyL.png"><img loading="lazy" src="batch/2.5-04-keyL.png" alt="2.5-04-keyL">2.5-04-keyL</a></div><a href="#results">Return to results</a></section><section id="c2.6"><h3>2.6 Drawing simultaneously · <span class="FAIL">FAIL</span></h3><p>One round-nine bag click drew only for Player 1. Yellow advanced two correctly. Player 2 needed a separate draw. Evaluation paid 4 and 3 coins instead of 3 and 2, consistent with the zero-black bonus.</p><details><summary>Inputs, state and assertions</summary><pre>2.6-01-lastRound.png GameScreenPanel
+ round=9 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[YELLOW 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.6-02-bagBox0.png GameScreenPanel
+ round=9 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=2 modelSpace=3 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ MISMATCH one bag click draws for both, yellow advances two
+2.6-03-keyP.png GameScreenPanel
+ round=9 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=2 modelSpace=3 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.6-04-keyA.png GameScreenPanel
+ round=9 set=4 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+2.6-05-keyL.png GameScreenPanel
+ round=9 set=4 phase=EVALUATION card=none coins=[4, 3] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 3, WHITE 2, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ MISMATCH space payouts after both draw
+</pre></details><div><a href="batch/2.6-01-lastRound.png"><img loading="lazy" src="batch/2.6-01-lastRound.png" alt="2.6-01-lastRound">2.6-01-lastRound</a><a href="batch/2.6-02-bagBox0.png"><img loading="lazy" src="batch/2.6-02-bagBox0.png" alt="2.6-02-bagBox0">2.6-02-bagBox0</a><a href="batch/2.6-03-keyP.png"><img loading="lazy" src="batch/2.6-03-keyP.png" alt="2.6-03-keyP">2.6-03-keyP</a><a href="batch/2.6-04-keyA.png"><img loading="lazy" src="batch/2.6-04-keyA.png" alt="2.6-04-keyA">2.6-04-keyA</a><a href="batch/2.6-05-keyL.png"><img loading="lazy" src="batch/2.6-05-keyL.png" alt="2.6-05-keyL">2.6-05-keyL</a></div><a href="#results">Return to results</a></section><section id="c3.1"><h3>3.1 Fortune Teller cards · <span class="PASS">PASS</span></h3><p>Beginner’s Bonus gave both tied players a green chip on confirmation. Pumpkin Patch Party boosted orange during brewing. Both cards left the deck and cleared on round change. No separate discard pile was verified.</p><details><summary>Inputs, state and assertions</summary><pre>3.1-01-BEGINNERS_BONUS.png GameScreenPanel
+ round=1 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 3, ORANGE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 1, WHITE 2, GREEN 1, WHITE 3, ORANGE 1, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.1-02-fortune.png GameScreenPanel
+ round=1 set=1 phase=FORTUNE card=BEGINNERS_BONUS coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 3, ORANGE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 1, WHITE 2, GREEN 1, WHITE 3, ORANGE 1, WHITE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK draw BEGINNERS_BONUS and remove from deck
+3.1-03-enter.png GameScreenPanel
+ round=1 set=1 phase=POTION card=BEGINNERS_BONUS coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK confirmed Fortune
+ OK both tied beginners gain green
+3.1-04-keyA.png GameScreenPanel
+ round=1 set=1 phase=POTION card=BEGINNERS_BONUS coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.1-05-keyL.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=BEGINNERS_BONUS coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+3.1-06-goToShopButton.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=BEGINNERS_BONUS coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+3.1-07-playerAreas0.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=BEGINNERS_BONUS coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 selected. Choose a book using its keyboard key.
+3.1-08-enter.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=BEGINNERS_BONUS coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 finished shopping.
+3.1-09-playerAreas1.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=BEGINNERS_BONUS coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Player2 selected. Choose a book using its keyboard key.
+3.1-10-enter.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=BEGINNERS_BONUS coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, GREEN 1, WHITE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+3.1-11-rubyContinueButton.png GameScreenPanel
+ round=2 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 2, GREEN 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, ORANGE 1, WHITE 1, WHITE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2, WHITE 2, WHITE 3, GREEN 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+ OK clear purple
+3.1-12-PUMPKIN_PATCH_PARTY.png GameScreenPanel
+ round=1 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 1, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.1-13-fortune.png GameScreenPanel
+ round=1 set=1 phase=FORTUNE card=PUMPKIN_PATCH_PARTY coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, ORANGE 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 1, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK draw PUMPKIN_PATCH_PARTY and remove from deck
+3.1-14-enter.png GameScreenPanel
+ round=1 set=1 phase=POTION card=PUMPKIN_PATCH_PARTY coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK confirmed Fortune
+3.1-15-keyQ.png GameScreenPanel
+ round=1 set=1 phase=POTION card=PUMPKIN_PATCH_PARTY coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK blue card boosts pumpkin
+3.1-16-keyA.png GameScreenPanel
+ round=1 set=1 phase=POTION card=PUMPKIN_PATCH_PARTY coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.1-17-keyL.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=PUMPKIN_PATCH_PARTY coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.1-18-goToShopButton.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=PUMPKIN_PATCH_PARTY coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+3.1-19-playerAreas0.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=PUMPKIN_PATCH_PARTY coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 selected. Choose a book using its keyboard key.
+3.1-20-enter.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=PUMPKIN_PATCH_PARTY coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 finished shopping.
+3.1-21-playerAreas1.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=PUMPKIN_PATCH_PARTY coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Player2 selected. Choose a book using its keyboard key.
+3.1-22-enter.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=PUMPKIN_PATCH_PARTY coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.1-23-rubyContinueButton.png GameScreenPanel
+ round=2 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, GREEN 1, ORANGE 1, WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 3] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 1, WHITE 1, WHITE 3, WHITE 1, ORANGE 1, GREEN 1, WHITE 2, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ OK clear blue
+</pre></details><div><a href="batch/3.1-01-BEGINNERS_BONUS.png"><img loading="lazy" src="batch/3.1-01-BEGINNERS_BONUS.png" alt="3.1-01-BEGINNERS_BONUS">3.1-01-BEGINNERS_BONUS</a><a href="batch/3.1-02-fortune.png"><img loading="lazy" src="batch/3.1-02-fortune.png" alt="3.1-02-fortune">3.1-02-fortune</a><a href="batch/3.1-03-enter.png"><img loading="lazy" src="batch/3.1-03-enter.png" alt="3.1-03-enter">3.1-03-enter</a><a href="batch/3.1-04-keyA.png"><img loading="lazy" src="batch/3.1-04-keyA.png" alt="3.1-04-keyA">3.1-04-keyA</a><a href="batch/3.1-05-keyL.png"><img loading="lazy" src="batch/3.1-05-keyL.png" alt="3.1-05-keyL">3.1-05-keyL</a><a href="batch/3.1-06-goToShopButton.png"><img loading="lazy" src="batch/3.1-06-goToShopButton.png" alt="3.1-06-goToShopButton">3.1-06-goToShopButton</a><a href="batch/3.1-07-playerAreas0.png"><img loading="lazy" src="batch/3.1-07-playerAreas0.png" alt="3.1-07-playerAreas0">3.1-07-playerAreas0</a><a href="batch/3.1-08-enter.png"><img loading="lazy" src="batch/3.1-08-enter.png" alt="3.1-08-enter">3.1-08-enter</a><a href="batch/3.1-09-playerAreas1.png"><img loading="lazy" src="batch/3.1-09-playerAreas1.png" alt="3.1-09-playerAreas1">3.1-09-playerAreas1</a><a href="batch/3.1-10-enter.png"><img loading="lazy" src="batch/3.1-10-enter.png" alt="3.1-10-enter">3.1-10-enter</a><a href="batch/3.1-11-rubyContinueButton.png"><img loading="lazy" src="batch/3.1-11-rubyContinueButton.png" alt="3.1-11-rubyContinueButton">3.1-11-rubyContinueButton</a><a href="batch/3.1-12-PUMPKIN_PATCH_PARTY.png"><img loading="lazy" src="batch/3.1-12-PUMPKIN_PATCH_PARTY.png" alt="3.1-12-PUMPKIN_PATCH_PARTY">3.1-12-PUMPKIN_PATCH_PARTY</a><a href="batch/3.1-13-fortune.png"><img loading="lazy" src="batch/3.1-13-fortune.png" alt="3.1-13-fortune">3.1-13-fortune</a><a href="batch/3.1-14-enter.png"><img loading="lazy" src="batch/3.1-14-enter.png" alt="3.1-14-enter">3.1-14-enter</a><a href="batch/3.1-15-keyQ.png"><img loading="lazy" src="batch/3.1-15-keyQ.png" alt="3.1-15-keyQ">3.1-15-keyQ</a><a href="batch/3.1-16-keyA.png"><img loading="lazy" src="batch/3.1-16-keyA.png" alt="3.1-16-keyA">3.1-16-keyA</a><a href="batch/3.1-17-keyL.png"><img loading="lazy" src="batch/3.1-17-keyL.png" alt="3.1-17-keyL">3.1-17-keyL</a><a href="batch/3.1-18-goToShopButton.png"><img loading="lazy" src="batch/3.1-18-goToShopButton.png" alt="3.1-18-goToShopButton">3.1-18-goToShopButton</a><a href="batch/3.1-19-playerAreas0.png"><img loading="lazy" src="batch/3.1-19-playerAreas0.png" alt="3.1-19-playerAreas0">3.1-19-playerAreas0</a><a href="batch/3.1-20-enter.png"><img loading="lazy" src="batch/3.1-20-enter.png" alt="3.1-20-enter">3.1-20-enter</a><a href="batch/3.1-21-playerAreas1.png"><img loading="lazy" src="batch/3.1-21-playerAreas1.png" alt="3.1-21-playerAreas1">3.1-21-playerAreas1</a><a href="batch/3.1-22-enter.png"><img loading="lazy" src="batch/3.1-22-enter.png" alt="3.1-22-enter">3.1-22-enter</a><a href="batch/3.1-23-rubyContinueButton.png"><img loading="lazy" src="batch/3.1-23-rubyContinueButton.png" alt="3.1-23-rubyContinueButton">3.1-23-rubyContinueButton</a></div><a href="#results">Return to results</a></section><section id="c3.2"><h3>3.2 Rat tails · <span class="PASS">PASS</span></h3><p>At 0 versus 8 VP in round 3, the trailing stone moved three spaces and the leader stayed at zero. The trailing player’s orange 1 landed on space 4.</p><details><summary>Inputs, state and assertions</summary><pre>3.2-01-MAGIC_POTION.png GameScreenPanel
+ round=3 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 2, GREEN 1, WHITE 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=8+0 rubies=1 drop=0 rats=0 stone=0
+3.2-02-fortune.png GameScreenPanel
+ round=3 set=1 phase=FORTUNE card=MAGIC_POTION coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 2, WHITE 1, WHITE 2, GREEN 1, WHITE 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 2, WHITE 1, ORANGE 1, WHITE 1, WHITE 3, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=8+0 rubies=1 drop=0 rats=0 stone=0
+ OK draw MAGIC_POTION and remove from deck
+3.2-03-enter.png GameScreenPanel
+ round=3 set=1 phase=POTION card=MAGIC_POTION coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 3, WHITE 1, WHITE 1, GREEN 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, WHITE 1] pot=3 modelSpace=4 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=3 stone=3
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=8+0 rubies=1 drop=0 rats=0 stone=0
+ OK confirmed Fortune
+3.2-04-keyQ.png GameScreenPanel
+ round=3 set=1 phase=POTION card=MAGIC_POTION coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 2, WHITE 1, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=3 stone=3
+ Player2 bag=[ORANGE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=8+0 rubies=1 drop=0 rats=0 stone=0
+ OK three gaps from 0 to 8, first chip at four
+</pre></details><div><a href="batch/3.2-01-MAGIC_POTION.png"><img loading="lazy" src="batch/3.2-01-MAGIC_POTION.png" alt="3.2-01-MAGIC_POTION">3.2-01-MAGIC_POTION</a><a href="batch/3.2-02-fortune.png"><img loading="lazy" src="batch/3.2-02-fortune.png" alt="3.2-02-fortune">3.2-02-fortune</a><a href="batch/3.2-03-enter.png"><img loading="lazy" src="batch/3.2-03-enter.png" alt="3.2-03-enter">3.2-03-enter</a><a href="batch/3.2-04-keyQ.png"><img loading="lazy" src="batch/3.2-04-keyQ.png" alt="3.2-04-keyQ">3.2-04-keyQ</a></div><a href="#results">Return to results</a></section><section id="c3.3"><h3>3.3 Turn indicator · <span class="FAIL">FAIL</span></h3><p>Round 2 started and yellow appeared in the shop. The scoring track still had turn 0 and no visible flame. The track panel paints only its background.</p><details><summary>Inputs, state and assertions</summary><pre>3.3-01-keyA.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+3.3-02-keyL.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+3.3-03-goToShopButton.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+3.3-04-playerAreas0.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 selected. Choose a book using its keyboard key.
+3.3-05-enter.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 finished shopping.
+3.3-06-playerAreas1.png ShopPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+ shop=Player2 selected. Choose a book using its keyboard key.
+3.3-07-enter.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[2, 2] dice=[1, 4] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 2, GREEN 1, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=0 rats=0 stone=0
+3.3-08-rubyContinueButton.png GameScreenPanel
+ round=2 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+ OK round advances
+3.3-09-scoreboard.png ScoringTrackPanel
+ round=2 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+ track positions=[0, 0] turn=0
+ MISMATCH track advances to turn two; inspect flame and yellow book
+3.3-10-keyA.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+3.3-11-keyL.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[3, 2] dice=[0, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+3.3-12-goToShopButton.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[3, 2] dice=[0, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2, GREEN 1, WHITE 3, WHITE 1, ORANGE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 2, WHITE 1, GREEN 1, WHITE 2, WHITE 3] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=1+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+</pre></details><div><a href="batch/3.3-01-keyA.png"><img loading="lazy" src="batch/3.3-01-keyA.png" alt="3.3-01-keyA">3.3-01-keyA</a><a href="batch/3.3-02-keyL.png"><img loading="lazy" src="batch/3.3-02-keyL.png" alt="3.3-02-keyL">3.3-02-keyL</a><a href="batch/3.3-03-goToShopButton.png"><img loading="lazy" src="batch/3.3-03-goToShopButton.png" alt="3.3-03-goToShopButton">3.3-03-goToShopButton</a><a href="batch/3.3-04-playerAreas0.png"><img loading="lazy" src="batch/3.3-04-playerAreas0.png" alt="3.3-04-playerAreas0">3.3-04-playerAreas0</a><a href="batch/3.3-05-enter.png"><img loading="lazy" src="batch/3.3-05-enter.png" alt="3.3-05-enter">3.3-05-enter</a><a href="batch/3.3-06-playerAreas1.png"><img loading="lazy" src="batch/3.3-06-playerAreas1.png" alt="3.3-06-playerAreas1">3.3-06-playerAreas1</a><a href="batch/3.3-07-enter.png"><img loading="lazy" src="batch/3.3-07-enter.png" alt="3.3-07-enter">3.3-07-enter</a><a href="batch/3.3-08-rubyContinueButton.png"><img loading="lazy" src="batch/3.3-08-rubyContinueButton.png" alt="3.3-08-rubyContinueButton">3.3-08-rubyContinueButton</a><a href="batch/3.3-09-scoreboard.png"><img loading="lazy" src="batch/3.3-09-scoreboard.png" alt="3.3-09-scoreboard">3.3-09-scoreboard</a><a href="batch/3.3-10-keyA.png"><img loading="lazy" src="batch/3.3-10-keyA.png" alt="3.3-10-keyA">3.3-10-keyA</a><a href="batch/3.3-11-keyL.png"><img loading="lazy" src="batch/3.3-11-keyL.png" alt="3.3-11-keyL">3.3-11-keyL</a><a href="batch/3.3-12-goToShopButton.png"><img loading="lazy" src="batch/3.3-12-goToShopButton.png" alt="3.3-12-goToShopButton">3.3-12-goToShopButton</a></div><a href="#results">Return to results</a></section><section id="c4.1"><h3>4.1 Bonus die · <span class="PASS">PASS</span></h3><p>Both tied players received visible automatic die rewards, one ruby and two VP respectively. Their stats matched. I counted both displayed rolls as tie acknowledgment. There was no separate tie message.</p><details><summary>Inputs, state and assertions</summary><pre>4.1-01-tie.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.1-02-keyA.png GameScreenPanel
+ round=1 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.1-03-keyL.png GameScreenPanel
+ round=1 set=1 phase=EVALUATION card=none coins=[3, 3] dice=[3, 0] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[GREEN 1, WHITE 3, WHITE 1, WHITE 1, WHITE 1, WHITE 1, WHITE 2, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=0 rats=0 stone=0
+ OK tied player 0 die reward 3
+ OK tied player 1 die reward 0
+</pre></details><div><a href="batch/4.1-01-tie.png"><img loading="lazy" src="batch/4.1-01-tie.png" alt="4.1-01-tie">4.1-01-tie</a><a href="batch/4.1-02-keyA.png"><img loading="lazy" src="batch/4.1-02-keyA.png" alt="4.1-02-keyA">4.1-02-keyA</a><a href="batch/4.1-03-keyL.png"><img loading="lazy" src="batch/4.1-03-keyL.png" alt="4.1-03-keyL">4.1-03-keyL</a></div><a href="#results">Return to results</a></section><section id="c4.2"><h3>4.2 Rubies · <span class="PASS">PASS</span></h3><p>Both players went from one ruby to two on scoring spaces 9 and 5, including the exploded player.</p><details><summary>Inputs, state and assertions</summary><pre>4.2-01-ruby.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=7 modelSpace=8 white=7 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.2-02-keyQ.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.2-03-keyL.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[10, 6] dice=[-1, 1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, GREEN 1, WHITE 3, WHITE 1, ORANGE 1, WHITE 2, WHITE 2, WHITE 1, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ OK spaces nine and five pay even after explosion
+</pre></details><div><a href="batch/4.2-01-ruby.png"><img loading="lazy" src="batch/4.2-01-ruby.png" alt="4.2-01-ruby">4.2-01-ruby</a><a href="batch/4.2-02-keyQ.png"><img loading="lazy" src="batch/4.2-02-keyQ.png" alt="4.2-02-keyQ">4.2-02-keyQ</a><a href="batch/4.2-03-keyL.png"><img loading="lazy" src="batch/4.2-03-keyL.png" alt="4.2-03-keyL">4.2-03-keyL</a></div><a href="#results">Return to results</a></section><section id="c4.3"><h3>4.3 Victory Points · <span class="FAIL">FAIL</span></h3><p>Both earned 1 VP. The exploded player who chose VP could not buy. The track still stored zero for both players and displayed no updated markers.</p><details><summary>Inputs, state and assertions</summary><pre>4.3-01-points.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=7 modelSpace=8 white=7 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.3-02-keyQ.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.3-03-keyL.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[10, 7] dice=[-1, 1] prompt=Potion exploded! 
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+4.3-04-keepVPBox0.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[0, 7] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=1 rats=0 stone=0
+ OK VP choice and normal scoring
+4.3-05-goToShopButton.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[0, 7] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=1 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+4.3-06-playerAreas0.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[0, 7] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=1 rats=0 stone=0
+ shop=Player1 has already finished shopping.
+4.3-07-keyO.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[0, 7] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=1 rats=0 stone=0
+ shop=Select a player first.
+ OK VP player excluded
+4.3-08-playerAreas1.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[0, 7] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=1 rats=0 stone=0
+ shop=Player2 selected. Choose a book using its keyboard key.
+4.3-09-enter.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[0, 7] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[GREEN 1, WHITE 1, ORANGE 1, WHITE 1, WHITE 1] pot=8 modelSpace=9 white=8 exploded=true stopped=false full=true VP=0+1 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 1, GREEN 1, WHITE 2, WHITE 3, WHITE 1, WHITE 2, WHITE 1] pot=5 modelSpace=6 white=0 exploded=false stopped=true full=true VP=0+1 rubies=1 drop=1 rats=0 stone=0
+4.3-10-skipRubyBox0.png GameScreenPanel
+ round=3 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 2, WHITE 3, ORANGE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=1+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, ORANGE 1, WHITE 1, BLUE 4, WHITE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 2, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=1 rats=0 stone=0
+4.3-11-scoreboard.png ScoringTrackPanel
+ round=3 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 2, WHITE 3, ORANGE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=1+0 rubies=2 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 1, ORANGE 1, WHITE 1, BLUE 4, WHITE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 2, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=1+0 rubies=1 drop=1 rats=0 stone=0
+ track positions=[0, 0] turn=0
+ MISMATCH track shows VP
+</pre></details><div><a href="batch/4.3-01-points.png"><img loading="lazy" src="batch/4.3-01-points.png" alt="4.3-01-points">4.3-01-points</a><a href="batch/4.3-02-keyQ.png"><img loading="lazy" src="batch/4.3-02-keyQ.png" alt="4.3-02-keyQ">4.3-02-keyQ</a><a href="batch/4.3-03-keyL.png"><img loading="lazy" src="batch/4.3-03-keyL.png" alt="4.3-03-keyL">4.3-03-keyL</a><a href="batch/4.3-04-keepVPBox0.png"><img loading="lazy" src="batch/4.3-04-keepVPBox0.png" alt="4.3-04-keepVPBox0">4.3-04-keepVPBox0</a><a href="batch/4.3-05-goToShopButton.png"><img loading="lazy" src="batch/4.3-05-goToShopButton.png" alt="4.3-05-goToShopButton">4.3-05-goToShopButton</a><a href="batch/4.3-06-playerAreas0.png"><img loading="lazy" src="batch/4.3-06-playerAreas0.png" alt="4.3-06-playerAreas0">4.3-06-playerAreas0</a><a href="batch/4.3-07-keyO.png"><img loading="lazy" src="batch/4.3-07-keyO.png" alt="4.3-07-keyO">4.3-07-keyO</a><a href="batch/4.3-08-playerAreas1.png"><img loading="lazy" src="batch/4.3-08-playerAreas1.png" alt="4.3-08-playerAreas1">4.3-08-playerAreas1</a><a href="batch/4.3-09-enter.png"><img loading="lazy" src="batch/4.3-09-enter.png" alt="4.3-09-enter">4.3-09-enter</a><a href="batch/4.3-10-skipRubyBox0.png"><img loading="lazy" src="batch/4.3-10-skipRubyBox0.png" alt="4.3-10-skipRubyBox0">4.3-10-skipRubyBox0</a><a href="batch/4.3-11-scoreboard.png"><img loading="lazy" src="batch/4.3-11-scoreboard.png" alt="4.3-11-scoreboard">4.3-11-scoreboard</a></div><a href="#results">Return to results</a></section><section id="c4.4"><h3>4.4 Buy chips · <span class="PASS">PASS</span></h3><p>Orange cost 3. The shop rejected another orange and a green 4 costing 14. Green 1 cost 4 and entered the bag. Rejected purchases left the budget and bag unchanged.</p><details><summary>Inputs, state and assertions</summary><pre>4.4-01-keyA.png GameScreenPanel
+ round=2 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.4-02-keyL.png GameScreenPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[11, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.4-03-goToShopButton.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[11, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+4.4-04-playerAreas0.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[11, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 selected. Choose a book using its keyboard key.
+4.4-05-keyO.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[8, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 bought ORANGE 1.
+ OK orange bought
+4.4-06-keyO.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[8, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=You can only buy one chip of each color.
+ OK duplicate rejected
+4.4-07-keyG.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[8, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=GREEN book selected. Press 1, 2, or 4.
+4.4-08-key4.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[8, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Not enough coins. This chip costs 14.
+ OK expensive green rejected
+4.4-09-keyG.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[8, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=GREEN book selected. Press 1, 2, or 4.
+4.4-10-key1.png ShopPanel
+ round=2 set=1 phase=EVALUATION card=none coins=[4, 2] dice=[1, -1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 3, GREEN 1, WHITE 2, WHITE 1, WHITE 1, WHITE 1, WHITE 1, ORANGE 1, GREEN 1] pot=9 modelSpace=10 white=0 exploded=false stopped=true full=true VP=0+2 rubies=1 drop=1 rats=0 stone=0
+ Player2 bag=[ORANGE 1, WHITE 2, WHITE 1, WHITE 3, WHITE 1, WHITE 1, GREEN 1, WHITE 1, WHITE 2] pot=0 modelSpace=1 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ shop=Player1 bought GREEN 1 and finished shopping.
+ OK affordable green bought
+</pre></details><div><a href="batch/4.4-01-keyA.png"><img loading="lazy" src="batch/4.4-01-keyA.png" alt="4.4-01-keyA">4.4-01-keyA</a><a href="batch/4.4-02-keyL.png"><img loading="lazy" src="batch/4.4-02-keyL.png" alt="4.4-02-keyL">4.4-02-keyL</a><a href="batch/4.4-03-goToShopButton.png"><img loading="lazy" src="batch/4.4-03-goToShopButton.png" alt="4.4-03-goToShopButton">4.4-03-goToShopButton</a><a href="batch/4.4-04-playerAreas0.png"><img loading="lazy" src="batch/4.4-04-playerAreas0.png" alt="4.4-04-playerAreas0">4.4-04-playerAreas0</a><a href="batch/4.4-05-keyO.png"><img loading="lazy" src="batch/4.4-05-keyO.png" alt="4.4-05-keyO">4.4-05-keyO</a><a href="batch/4.4-06-keyO.png"><img loading="lazy" src="batch/4.4-06-keyO.png" alt="4.4-06-keyO">4.4-06-keyO</a><a href="batch/4.4-07-keyG.png"><img loading="lazy" src="batch/4.4-07-keyG.png" alt="4.4-07-keyG">4.4-07-keyG</a><a href="batch/4.4-08-key4.png"><img loading="lazy" src="batch/4.4-08-key4.png" alt="4.4-08-key4">4.4-08-key4</a><a href="batch/4.4-09-keyG.png"><img loading="lazy" src="batch/4.4-09-keyG.png" alt="4.4-09-keyG">4.4-09-keyG</a><a href="batch/4.4-10-key1.png"><img loading="lazy" src="batch/4.4-10-key1.png" alt="4.4-10-key1">4.4-10-key1</a></div><a href="#results">Return to results</a></section><section id="c4.5"><h3>4.5 End of turn · <span class="PASS">PASS</span></h3><p>Spending two rubies advanced the droplet one space. Round 4 cleared the rat stones. The internal first-player order rotated from Player 1 to Player 2.</p><details><summary>Inputs, state and assertions</summary><pre>4.5-01-keyA.png GameScreenPanel
+ round=3 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+4.5-02-keyL.png GameScreenPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+4.5-03-goToShopButton.png ShopPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+4.5-04-playerAreas0.png ShopPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ shop=Player1 selected. Choose a book using its keyboard key.
+4.5-05-enter.png ShopPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ shop=Player1 finished shopping.
+4.5-06-playerAreas1.png ShopPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ shop=Player2 selected. Choose a book using its keyboard key.
+4.5-07-enter.png GameScreenPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=2 drop=0 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+4.5-08-dropletSpendBox0.png GameScreenPanel
+ round=3 set=1 phase=EVALUATION card=none coins=[4, 6] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 2, WHITE 1, WHITE 1, ORANGE 1, WHITE 3, WHITE 1, WHITE 1, WHITE 2, GREEN 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=false VP=0+0 rubies=0 drop=1 rats=2 stone=2
+ Player2 bag=[WHITE 1, WHITE 1, WHITE 2, WHITE 2, WHITE 1, GREEN 1, ORANGE 1, WHITE 3, WHITE 1] pot=4 modelSpace=5 white=0 exploded=false stopped=true full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+4.5-09-skipRubyBox1.png GameScreenPanel
+ round=4 set=1 phase=FORTUNE card=none coins=[0, 0] dice=[-1, -1] prompt=New round! Click the Fortune card.
+ Player1 bag=[WHITE 1, WHITE 2, WHITE 3, GREEN 1, WHITE 1, WHITE 2, ORANGE 1, WHITE 1, WHITE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=false VP=0+0 rubies=0 drop=1 rats=0 stone=0
+ Player2 bag=[WHITE 1, WHITE 2, WHITE 3, BLUE 4, WHITE 2, WHITE 1, ORANGE 1, GREEN 1, WHITE 1, WHITE 1] pot=1 modelSpace=2 white=0 exploded=false stopped=false full=true VP=0+0 rubies=2 drop=1 rats=0 stone=0
+ OK spend two and advance
+ OK rats cleared
+ start player 0 -&gt; 1
+ OK start rotates
+</pre></details><div><a href="batch/4.5-01-keyA.png"><img loading="lazy" src="batch/4.5-01-keyA.png" alt="4.5-01-keyA">4.5-01-keyA</a><a href="batch/4.5-02-keyL.png"><img loading="lazy" src="batch/4.5-02-keyL.png" alt="4.5-02-keyL">4.5-02-keyL</a><a href="batch/4.5-03-goToShopButton.png"><img loading="lazy" src="batch/4.5-03-goToShopButton.png" alt="4.5-03-goToShopButton">4.5-03-goToShopButton</a><a href="batch/4.5-04-playerAreas0.png"><img loading="lazy" src="batch/4.5-04-playerAreas0.png" alt="4.5-04-playerAreas0">4.5-04-playerAreas0</a><a href="batch/4.5-05-enter.png"><img loading="lazy" src="batch/4.5-05-enter.png" alt="4.5-05-enter">4.5-05-enter</a><a href="batch/4.5-06-playerAreas1.png"><img loading="lazy" src="batch/4.5-06-playerAreas1.png" alt="4.5-06-playerAreas1">4.5-06-playerAreas1</a><a href="batch/4.5-07-enter.png"><img loading="lazy" src="batch/4.5-07-enter.png" alt="4.5-07-enter">4.5-07-enter</a><a href="batch/4.5-08-dropletSpendBox0.png"><img loading="lazy" src="batch/4.5-08-dropletSpendBox0.png" alt="4.5-08-dropletSpendBox0">4.5-08-dropletSpendBox0</a><a href="batch/4.5-09-skipRubyBox1.png"><img loading="lazy" src="batch/4.5-09-skipRubyBox1.png" alt="4.5-09-skipRubyBox1">4.5-09-skipRubyBox1</a></div><a href="#results">Return to results</a></section><section id="c5"><h3>5 End of Game · <span class="FAIL">FAIL</span></h3><p>With both at 20 VP, Player 2 reached space 2 and Player 1 reached space 1. The game entered END and displayed GAME OVER without declaring Player 2 the winner.</p><details><summary>Inputs, state and assertions</summary><pre>5-01-keyA.png GameScreenPanel
+ round=9 set=1 phase=POTION card=none coins=[0, 0] dice=[-1, -1] prompt=
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=false full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+5-02-keyL.png GameScreenPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+5-03-goToShopButton.png ShopPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ shop=Click a player, then choose an ingredient book.
+5-04-playerAreas0.png ShopPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ shop=Player1 selected. Choose a book using its keyboard key.
+5-05-enter.png ShopPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ shop=Player1 finished shopping.
+5-06-playerAreas1.png ShopPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+ shop=Player2 selected. Choose a book using its keyboard key.
+5-07-enter.png GameScreenPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=0+0 rubies=1 drop=1 rats=0 stone=0
+5-08-tied.png GameScreenPanel
+ round=9 set=1 phase=EVALUATION card=none coins=[3, 4] dice=[-1, 1] prompt=Evaluation complete
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=20+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=20+0 rubies=1 drop=1 rats=0 stone=0
+5-09-rubyContinueButton.png GameScreenPanel
+ round=9 set=1 phase=END card=none coins=[3, 4] dice=[-1, 1] prompt=GAME OVER
+ Player1 bag=[WHITE 1, WHITE 3, WHITE 2, WHITE 1, WHITE 1, WHITE 1, GREEN 1, WHITE 2] pot=1 modelSpace=2 white=0 exploded=false stopped=true full=true VP=20+0 rubies=1 drop=0 rats=0 stone=0
+ Player2 bag=[WHITE 2, WHITE 2, WHITE 1, WHITE 1, ORANGE 1, GREEN 1, WHITE 3, WHITE 1, WHITE 1] pot=2 modelSpace=3 white=0 exploded=false stopped=true full=true VP=20+0 rubies=1 drop=1 rats=0 stone=0
+ OK end with tied VP and fuller second pot
+ MISMATCH declare Player2 (verify final screen)
+</pre></details><div><a href="batch/5-01-keyA.png"><img loading="lazy" src="batch/5-01-keyA.png" alt="5-01-keyA">5-01-keyA</a><a href="batch/5-02-keyL.png"><img loading="lazy" src="batch/5-02-keyL.png" alt="5-02-keyL">5-02-keyL</a><a href="batch/5-03-goToShopButton.png"><img loading="lazy" src="batch/5-03-goToShopButton.png" alt="5-03-goToShopButton">5-03-goToShopButton</a><a href="batch/5-04-playerAreas0.png"><img loading="lazy" src="batch/5-04-playerAreas0.png" alt="5-04-playerAreas0">5-04-playerAreas0</a><a href="batch/5-05-enter.png"><img loading="lazy" src="batch/5-05-enter.png" alt="5-05-enter">5-05-enter</a><a href="batch/5-06-playerAreas1.png"><img loading="lazy" src="batch/5-06-playerAreas1.png" alt="5-06-playerAreas1">5-06-playerAreas1</a><a href="batch/5-07-enter.png"><img loading="lazy" src="batch/5-07-enter.png" alt="5-07-enter">5-07-enter</a><a href="batch/5-08-tied.png"><img loading="lazy" src="batch/5-08-tied.png" alt="5-08-tied">5-08-tied</a><a href="batch/5-09-rubyContinueButton.png"><img loading="lazy" src="batch/5-09-rubyContinueButton.png" alt="5-09-rubyContinueButton">5-09-rubyContinueButton</a></div><a href="#results">Return to results</a></section></html>

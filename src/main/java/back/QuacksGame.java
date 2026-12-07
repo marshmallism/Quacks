@@ -150,7 +150,7 @@ public class QuacksGame {
         }
     }
 
-    private int playerInTurnOrder(int turn) {
+    public int playerInTurnOrder(int turn) {
         // Player slots run top-left, top-right, bottom-left, bottom-right.
         int index = (round - 1 + turn) % players.size();
         return players.size() == 4 ? FOUR_PLAYER_CLOCKWISE_ORDER[index] : index;
@@ -226,9 +226,12 @@ public class QuacksGame {
     }
 
     private boolean canTake(ChipColor color, int value) {
+        return isIngredientUnlocked(color) && supply.getRemaining(color, value) > 0;
+    }
+
+    public boolean isIngredientUnlocked(ChipColor color) {
         return (color != ChipColor.YELLOW || round >= 2)
-                && (color != ChipColor.PURPLE || round >= 3)
-                && supply.getRemaining(color, value) > 0;
+                && (color != ChipColor.PURPLE || round >= 3);
     }
 
     private void giveChip(Player player, ChipColor color, int value) {
@@ -355,6 +358,61 @@ public class QuacksGame {
             if (chip != placed) bag.returnChip(chip);
         }
         if (placed != null) handleDraw(index, placed, choice);
+    }
+
+    public void applyPurpleExchanges(FortuneChoice choice) {
+        if (set != 4) return;
+        for (int turn = 0; turn < players.size(); turn++) {
+            Player player = players.get(playerInTurnOrder(turn));
+            Potion pot = player.getPot();
+            int purple = pot.countIngredient(ChipColor.PURPLE);
+            if (purple == 0) continue;
+
+            int oldValue = purple == 2 ? 2 : 1;
+            int newValue = purple == 1 ? 2 : 4;
+            List<Chip> eligible = new ArrayList<>();
+            List<String> options = new ArrayList<>();
+            options.add("Skip exchange");
+            for (ChipColor color : ChipColor.values()) {
+                if (!canTake(color, newValue)) continue;
+                for (PlacedChip placed : pot.getPlacedChips()) {
+                    Chip chip = placed.getChip();
+                    if (chip.getColor() == color && chip.getValue() == oldValue) {
+                        eligible.add(chip);
+                        options.add("Trade " + chip + " for " + color + " " + newValue);
+                        break;
+                    }
+                }
+            }
+            int selected = choose(choice, player, "Ghost's Breath: trade a chip from your pot?", options);
+            if (selected == 0) continue;
+
+            Chip traded = eligible.get(selected - 1);
+            Chip upgrade = supply.takeIngredient(traded.getColor(), newValue);
+            if (upgrade == null) continue;
+            player.getBag().getDrawnChips().remove(traded);
+            player.addChipToBag(upgrade);
+            supply.returnIngredient(traded);
+            // The trade changes next round's bag. This round's scoring space stays put.
+            pot.getPlacedChips().removeIf(placed -> placed.getChip() == traded);
+        }
+    }
+
+    public List<Player> getWinners() {
+        List<Player> winners = new ArrayList<>();
+        int bestScore = -1;
+        int fullestPot = -1;
+        for (Player player : players) {
+            int score = player.getTotalScore() + player.getCurrentScore();
+            int pot = player.getCurrentPosition();
+            if (score > bestScore || (score == bestScore && pot > fullestPot)) {
+                winners.clear();
+                bestScore = score;
+                fullestPot = pot;
+            }
+            if (score == bestScore && pot == fullestPot) winners.add(player);
+        }
+        return winners;
     }
 
     public boolean hasFortune(FortuneRule rule) {

@@ -1,67 +1,152 @@
 package front;
+
+import back.Player;
+import back.QuacksGame;
+
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
-import java.io.File;
+import java.io.IOException;
 import java.util.Objects;
 
-public class ScoringTrackPanel extends JPanel implements MouseListener {
-    BufferedImage[] markers;
-    BufferedImage track;
-    BufferedImage flame;
-    int[] positions;
-    int turn;
+public class ScoringTrackPanel extends JPanel {
+    private static final int BOARD_WIDTH = 631;
+    private static final int BOARD_HEIGHT = 467;
+    private static final int[] SEAL_X = {121, 173, 121, 173};
+    private static final int[] SEAL_Y = {319, 319, 369, 369};
+    private static final int[][] ROUND_SPACES = {
+            {173, 147}, {212, 218}, {253, 148}, {292, 215}, {333, 148},
+            {373, 215}, {414, 148}, {454, 215}, {499, 148}
+    };
+    // Centers of the 50 numbered spaces in Scoreboard.png.
+    private static final int[][] SCORE_SPACES = {
+            {52, 421}, {52, 377}, {74, 344}, {53, 310}, {71, 278},
+            {52, 243}, {76, 211}, {51, 177}, {76, 148}, {52, 114},
+            {71, 79}, {52, 42}, {89, 42}, {128, 42}, {165, 42},
+            {201, 42}, {239, 42}, {274, 42}, {312, 42}, {350, 42},
+            {387, 42}, {426, 42}, {463, 42}, {502, 42}, {541, 42},
+            {579, 42}, {566, 77}, {584, 110}, {563, 144}, {587, 177},
+            {564, 211}, {587, 245}, {566, 278}, {584, 312}, {565, 346},
+            {587, 378}, {585, 421}, {547, 421}, {507, 421}, {469, 421},
+            {431, 421}, {391, 421}, {354, 421}, {314, 421}, {277, 421},
+            {239, 421}, {202, 421}, {165, 421}, {128, 421}, {91, 421}
+    };
 
-    public ScoringTrackPanel(int p) {
-        String[] s = {"blue", "gold", "green", "red"};
-        positions = new int[p];
-        markers = new BufferedImage[p];
-        try {
-            for (int i = 0; i < p; i++) {
-                markers[i] = ImageIO.read(Objects.requireNonNull(ScoringTrackPanel.class.getResource("/The Circles/scoring_marker_"+s[i]+".png")));
+    private final QuacksGame game;
+    private final BufferedImage background = readImage("/Background/GameScreen.png");
+    private final BufferedImage track = readImage("/The Boards/Scoreboard.png");
+    private final BufferedImage flame = readImage("/The Circles/flame_turn_marker.png");
+    private final BufferedImage seal = readImage("/The Circles/seal_0_50.png");
+    private final BufferedImage[] markers = new BufferedImage[4];
+
+    public ScoringTrackPanel(QuacksGame game) {
+        super(new FlowLayout(FlowLayout.LEFT, 12, 8));
+        this.game = game;
+        setBackground(new Color(42, 26, 16));
+        String[] colors = {"red", "gold", "blue", "green"};
+        for (int i = 0; i < game.getPlayers().size(); i++) {
+            markers[i] = readImage("/The Circles/scoring_marker_" + colors[i] + ".png");
+        }
+        JButton back = new JButton("Back to Game");
+        back.addActionListener(event -> QuacksRunner.showGameScreen());
+        add(back);
+        registerKeyboardAction(event -> QuacksRunner.showGameScreen(),
+                KeyStroke.getKeyStroke("ESCAPE"), WHEN_IN_FOCUSED_WINDOW);
+    }
+
+    @Override
+    protected void paintComponent(Graphics graphics) {
+        super.paintComponent(graphics);
+        double scale = Math.min((getWidth() - 20) / (double) BOARD_WIDTH,
+                (getHeight() - 38) / (double) (BOARD_HEIGHT + 31));
+        if (scale <= 0) return;
+
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
+        g.translate((getWidth() - BOARD_WIDTH * scale) / 2, 35);
+        g.scale(scale, scale);
+        g.drawImage(track, 0, 0, BOARD_WIDTH, BOARD_HEIGHT, null);
+
+        // The artwork has a flame printed at round one. Cover it with an empty holder.
+        g.drawImage(track, 162, 110, 190, 151, 322, 110, 350, 151, null);
+        g.setColor(new Color(66, 39, 18));
+        g.fillOval(165, 110, 16, 17);
+        g.setColor(new Color(255, 213, 77));
+        g.setFont(new Font("Georgia", Font.BOLD, 13));
+        g.drawString("1", 169, 123);
+
+        int[] round = ROUND_SPACES[game.getRound() - 1];
+        g.drawImage(flame, round[0] - 11, round[1] - 15, 22, 26, null);
+
+        int[] scores = new int[game.getPlayers().size()];
+        for (int i = 0; i < scores.length; i++) {
+            Player player = game.getPlayers().get(i);
+            scores[i] = player.getTotalScore() + player.getCurrentScore();
+            drawSeal(g, i, scores[i]);
+        }
+
+        for (int i = 0; i < scores.length; i++) {
+            if (scores[i] <= 0) continue;
+            int space = (scores[i] - 1) % SCORE_SPACES.length;
+            int offset = 0;
+            int tied = 0;
+            for (int j = 0; j < scores.length; j++) {
+                if (scores[j] > 0 && (scores[j] - 1) % SCORE_SPACES.length == space) {
+                    if (j < i) offset++;
+                    tied++;
+                }
             }
-            track = ImageIO.read(Objects.requireNonNull(ScoringTrackPanel.class.getResource("/The Boards/Scoreboard.png")));
-            flame = ImageIO.read(Objects.requireNonNull(ScoringTrackPanel.class.getResource("/The Circles/flame_turn_marker.png")));
-        } catch (Exception e) {
-            e.printStackTrace();
+            int x = SCORE_SPACES[space][0];
+            int y = SCORE_SPACES[space][1];
+            if (tied > 1) {
+                x += offset % 2 == 0 ? -8 : 8;
+                if (tied > 2) y += offset < 2 ? -8 : 8;
+            }
+            drawMarker(g, i, x, y);
+        }
+
+        g.setColor(new Color(55, 34, 20));
+        g.fillRoundRect(0, BOARD_HEIGHT + 3, BOARD_WIDTH, 25, 10, 10);
+        g.setFont(new Font("Georgia", Font.BOLD, 14));
+        int legendWidth = BOARD_WIDTH / scores.length;
+        for (int i = 0; i < scores.length; i++) {
+            int x = i * legendWidth + 14;
+            drawMarker(g, i, x, BOARD_HEIGHT + 15);
+            g.setColor(new Color(249, 230, 191));
+            g.drawString(game.getPlayers().get(i).getName() + "  " + scores[i] + " VP", x + 13, BOARD_HEIGHT + 20);
+        }
+        g.dispose();
+    }
+
+    private void drawSeal(Graphics2D g, int player, int score) {
+        int x = SEAL_X[player];
+        int y = SEAL_Y[player];
+        g.drawImage(seal, x - 18, y - 17, 36, 34, null);
+        drawMarker(g, player, x - 13, y + 10);
+        if (score >= 50) {
+            g.setColor(new Color(44, 28, 16));
+            g.fillOval(x - 11, y - 11, 23, 22);
+            g.setFont(new Font("Georgia", Font.BOLD, 11));
+            g.setColor(new Color(255, 233, 183));
+            String points = Integer.toString(score / 50 * 50);
+            g.drawString(points, x - g.getFontMetrics().stringWidth(points) / 2, y + 4);
         }
     }
-    public void paint(Graphics g) {
-        g.drawImage(track, 0, 0, getWidth(), getHeight(), null);
+
+    private void drawMarker(Graphics2D g, int player, int x, int y) {
+        g.setColor(new Color(255, 237, 196));
+        g.fillOval(x - 8, y - 8, 16, 16);
+        g.drawImage(markers[player], x - 7, y - 7, 14, 14, null);
     }
-    public void nextTurn() {
-        turn++;
-    }
-    public void updatePositions(int[] arr) {
-        for (int i = 0; i < positions.length; i++) {
-            positions[i] += arr[i];
+
+    private BufferedImage readImage(String path) {
+        try {
+            return ImageIO.read(Objects.requireNonNull(ScoringTrackPanel.class.getResource(path), path));
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not load scoreboard artwork " + path, e);
         }
-    }
-    @Override
-    public void mouseClicked(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mousePressed(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mouseReleased(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mouseEntered(MouseEvent e) {
-
-    }
-
-    @Override
-    public void mouseExited(MouseEvent e) {
-
     }
 }
