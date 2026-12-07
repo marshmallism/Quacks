@@ -12,6 +12,7 @@ import java.awt.font.LineBreakMeasurer;
 import java.awt.font.TextAttribute;
 import java.awt.font.TextLayout;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.text.AttributedString;
 import java.util.*;
 import java.util.List;
@@ -120,7 +121,23 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private int[] bonusDieRolls;
     private int[] dieRolls;
     private boolean resolvingFortune;
+    private FortunePrompt fortunePrompt;
+    private int selectedFortuneOption;
     private boolean[] evaluated;
+
+    private record FortunePrompt(int playerIndex, String message, List<String> options, SecondaryLoop inputLoop) {
+        private static final int ROW_HEIGHT = 48;
+
+        Rectangle bounds() {
+            int height = 120 + ROW_HEIGHT * options.size();
+            return new Rectangle(715, 620 - height, 490, height);
+        }
+
+        Rectangle optionBounds(int index) {
+            Rectangle area = bounds();
+            return new Rectangle(area.x + 18, area.y + 108 + ROW_HEIGHT * index, area.width - 36, 40);
+        }
+    }
 
     private record CauldronEffect(BufferedImage icon, String label) {}
 
@@ -134,7 +151,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         }
     }
 
-    public GameScreenPanel(int numPlayers, int set) {
+    public GameScreenPanel(int numPlayers, int set) throws IOException {
         this.numPlayers = numPlayers;
         g = new QuacksGame(numPlayers, set);
         playerCoins = new int[numPlayers];
@@ -212,7 +229,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             books.add(readBook("green_spider_set" + set));
 
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new IOException("Could not load the images for the game screen.", e);
         }
         this.addMouseListener(this);
         this.addKeyListener(this);
@@ -319,6 +336,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawPhaseChoices(g2);
         drawShopPrompt(g2);
         drawRubyContinue(g2);
+        drawFortunePrompt(g2);
     }
 
     // round box and the instruction/scoreboard image
@@ -361,7 +379,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             Player p = players.get(i);
             Rectangle c = cauldronBox[i];
             g2.drawImage(gameImages[7], c.x, c.y, c.width, c.height, null);
-            drawEvaluationHighlight(g2, i, c);
+            drawActivePlayerHighlight(g2, i, c);
 
             int size = c.width * 65 / 1000;
             for (PlacedChip pc : p.getPot().getPlacedChips()) {
@@ -540,20 +558,19 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             return;
         }
         drawFit(g2, card.getImage(), shownCard);
-        drawFortuneDescription(g2, card.getDescription(), ink);
+        drawWrappedText(g2, card.getDescription(), fortuneDescription, ink);
         if (g.getPhase() == QuacksGame.Phase.FORTUNE) {
             drawText(g2, "START BREWING", 980, 1037, 190, 25, ink);
         }
     }
 
-    private void drawFortuneDescription(Graphics2D g2, String description, Color ink) {
-        Rectangle box = fortuneDescription;
-        AttributedString text = new AttributedString(description);
+    private void drawWrappedText(Graphics2D g2, String message, Rectangle box, Color ink) {
+        AttributedString text = new AttributedString(message);
         text.addAttribute(TextAttribute.FONT, UI_FONT.deriveFont(Font.PLAIN, 22f));
         LineBreakMeasurer lines = new LineBreakMeasurer(text.getIterator(), g2.getFontRenderContext());
         ArrayList<TextLayout> layouts = new ArrayList<>();
         float textHeight = 0;
-        while (lines.getPosition() < description.length()) {
+        while (lines.getPosition() < message.length()) {
             TextLayout line = lines.nextLayout(box.width - 36);
             layouts.add(line);
             textHeight += line.getAscent() + line.getDescent() + line.getLeading();
@@ -565,6 +582,29 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             y += line.getAscent();
             line.draw(g2, box.x + (box.width - line.getAdvance()) / 2, y);
             y += line.getDescent() + line.getLeading();
+        }
+    }
+
+    private void drawFortunePrompt(Graphics2D g2) {
+        FortunePrompt prompt = fortunePrompt;
+        if (prompt == null) return;
+
+        Rectangle area = prompt.bounds();
+        Color ink = new Color(35, 22, 10);
+        g2.setColor(new Color(249, 230, 191));
+        g2.fillRoundRect(area.x, area.y, area.width, area.height, 20, 20);
+        g2.setColor(new Color(116, 73, 35));
+        g2.drawRoundRect(area.x, area.y, area.width, area.height, 20, 20);
+        drawText(g2, g.getPlayers().get(prompt.playerIndex()).getName(),
+                area.x + area.width / 2, area.y + 36, area.width - 36, 26, ink);
+        drawWrappedText(g2, prompt.message(), new Rectangle(area.x, area.y + 44, area.width, 56), ink);
+
+        for (int i = 0; i < prompt.options().size(); i++) {
+            Rectangle option = prompt.optionBounds(i);
+            g2.setColor(new Color(94, 53, 28));
+            g2.fillRoundRect(option.x, option.y, option.width, option.height, 10, 10);
+            drawText(g2, (i + 1) + ". " + prompt.options().get(i), option.x + option.width / 2,
+                    option.y + 28, option.width - 22, 22, new Color(255, 246, 222));
         }
     }
 
@@ -596,17 +636,25 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         requestFocusInWindow();
     }
 
-    private int chooseFortuneOption(Player player, String prompt, java.util.List<String> options) {
+    private int chooseFortuneOption(Player player, String message, List<String> options) {
+        SecondaryLoop inputLoop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+        fortunePrompt = new FortunePrompt(g.getPlayers().indexOf(player), message, options, inputLoop);
+        selectedFortuneOption = -1;
         repaint();
-        String title = player.getName();
-        if (options.size() <= 4) {
-            return JOptionPane.showOptionDialog(this, prompt, title, JOptionPane.DEFAULT_OPTION,
-                    JOptionPane.QUESTION_MESSAGE, null, options.toArray(), options.getFirst());
+        try {
+            // Keep Swing painting and handling the on-board choices while the rule waits for a selection.
+            inputLoop.enter();
+            return selectedFortuneOption;
+        } finally {
+            fortunePrompt = null;
+            repaint();
         }
-        JComboBox<String> choices = new JComboBox<>(options.toArray(String[]::new));
-        Object[] message = {prompt, choices};
-        int result = JOptionPane.showConfirmDialog(this, message, title, JOptionPane.OK_CANCEL_OPTION);
-        return result == JOptionPane.OK_OPTION ? choices.getSelectedIndex() : -1;
+    }
+
+    private void selectFortuneOption(int option) {
+        if (option < 0 || option >= fortunePrompt.options().size() || selectedFortuneOption >= 0) return;
+        selectedFortuneOption = option;
+        fortunePrompt.inputLoop().exit();
     }
 
     // ---- little drawing helpers
@@ -723,9 +771,17 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     private void drawShopPrompt(Graphics2D g2) {
         if (!evaluationReadyForBuying || shopOpened || waitingForExplosionChoice) return;
-        drawText(g2, "SCORING COMPLETE", 960, 485, 650, 34, new Color(255, 230, 180));
 
         Rectangle b = goToShopButton;
+        int scoringHeight = 64;
+        int scoringY = b.y - scoringHeight - 12;
+        g2.setColor(new Color(249, 230, 191));
+        g2.fillRoundRect(b.x, scoringY, b.width, scoringHeight, 16, 16);
+        g2.setColor(new Color(116, 73, 35));
+        g2.drawRoundRect(b.x, scoringY, b.width, scoringHeight, 16, 16);
+        drawText(g2, "SCORING COMPLETE!", b.x + b.width / 2, scoringY + 43,
+                b.width - 32, 34, new Color(35, 22, 10));
+
         // A substantial walnut-and-brass plaque: it reads as part of the board,
         // not as a generic Swing button or an oversized scroll graphic.
         g2.setColor(new Color(20, 12, 6, 105));
@@ -752,12 +808,12 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 b.width - 90, 14, new Color(239, 211, 161));
     }
 
-    // A soft player-colour wash identifies the active evaluation player.
-    // There is deliberately no outline or border.
-    private void drawEvaluationHighlight(Graphics2D g2, int playerIndex, Rectangle cauldron) {
-        if (g.getPhase() != QuacksGame.Phase.EVALUATION) return;
-        boolean active = (waitingForExplosionChoice && evalPlayer == playerIndex)
-                || (waitingForRefill && !refillDone[playerIndex]);
+    // A soft player-colour wash identifies whose choice is on the board.
+    private void drawActivePlayerHighlight(Graphics2D g2, int playerIndex, Rectangle cauldron) {
+        boolean active = fortunePrompt != null
+                ? fortunePrompt.playerIndex() == playerIndex
+                : g.getPhase() == QuacksGame.Phase.EVALUATION && ((waitingForExplosionChoice && evalPlayer == playerIndex)
+                        || (waitingForRefill && !refillDone[playerIndex]));
         if (!active) return;
 
         Composite oldComposite = g2.getComposite();
@@ -1331,12 +1387,21 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     // ---------------------------------------------------------------- mouse and keys
     private void handleMouseAction(MouseEvent e) {
-        if (e.getButton() != MouseEvent.BUTTON1 || resolvingFortune)
-            return;
+        if (e.getButton() != MouseEvent.BUTTON1) return;
         requestFocusInWindow();
         if (getWidth() <= 0 || getHeight() <= 0) return;
         int x = e.getX() * ART_WIDTH / getWidth();
         int y = e.getY() * ART_HEIGHT / getHeight();
+        if (fortunePrompt != null) {
+            for (int i = 0; i < fortunePrompt.options().size(); i++) {
+                if (fortunePrompt.optionBounds(i).contains(x, y)) {
+                    selectFortuneOption(i);
+                    break;
+                }
+            }
+            return;
+        }
+        if (resolvingFortune) return;
         setupBoxes();
 
         if (evaluationReadyForBuying && !shopOpened && goToShopButton.contains(x, y)) {
@@ -1419,6 +1484,10 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     // every player has their own keys, look at DRAW_KEYS and STOP_KEYS
     @Override
     public void keyPressed(KeyEvent e) {
+        if (fortunePrompt != null) {
+            selectFortuneOption(e.getKeyCode() - KeyEvent.VK_1);
+            return;
+        }
         if (resolvingFortune) return;
         if (e.getKeyCode() == KeyEvent.VK_ENTER && g.getPhase() == QuacksGame.Phase.FORTUNE) {
             advanceFortune();

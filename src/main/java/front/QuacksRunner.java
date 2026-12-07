@@ -3,6 +3,7 @@ package front;
 import back.*;
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
 
 public class QuacksRunner {
 
@@ -51,7 +52,13 @@ public class QuacksRunner {
     public static void showGame(int numPlayers, int set) {
         numPlayers = Math.max(2, Math.min(4, numPlayers));
         set = Math.max(1, Math.min(4, set));
-        gameScreen = new GameScreenPanel(numPlayers, set);
+        try {
+            gameScreen = new GameScreenPanel(numPlayers, set);
+        } catch (IOException e) {
+            System.getLogger(QuacksRunner.class.getName()).log(System.Logger.Level.ERROR, e.getMessage(), e);
+            JOptionPane.showMessageDialog(frame, e.getMessage(), "Unable to start game", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
         show(gameScreen);
     }
 
