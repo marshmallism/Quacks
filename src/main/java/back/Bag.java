@@ -31,6 +31,7 @@ public class Bag {
 
     //draws a random chip from the bag and adds it to the drawn chips list
     public Chip draw() {
+        // shuffle already did the random part, just take the first one now
         if (availableChips.isEmpty()) return null;
         Chip chip = availableChips.removeFirst();
         drawnChips.add(chip);
@@ -59,6 +60,15 @@ public class Bag {
 
     public List<Chip> getAvailableChips() {
         return availableChips;
+    }
+
+    public Map<ChipColor, TreeMap<Integer, Integer>> getIngredientCounts() {
+        // the hover panel only needs what's still in the bag
+        Map<ChipColor, TreeMap<Integer, Integer>> counts = new EnumMap<>(ChipColor.class);
+        for (Chip chip : availableChips) {
+            counts.computeIfAbsent(chip.getColor(), color -> new TreeMap<>()).merge(chip.getValue(), 1, Integer::sum);
+        }
+        return counts;
     }
 
     public List<Chip> getDrawnChips() {

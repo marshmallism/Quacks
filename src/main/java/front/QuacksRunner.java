@@ -50,6 +50,7 @@ public class QuacksRunner {
     public static void showStartScreen() { show(startScreen); }
 
     public static void showGame(int numPlayers, int set) {
+        // just in case the setup screen sends us a weird number
         numPlayers = Math.max(2, Math.min(4, numPlayers));
         set = Math.max(1, Math.min(4, set));
         try {
@@ -63,6 +64,7 @@ public class QuacksRunner {
     }
 
     public static void showGameScreen() {
+        // back to the same game so nobody loses their pot
         if (gameScreen != null) show(gameScreen);
         else showStartScreen();
     }
@@ -90,6 +92,7 @@ public class QuacksRunner {
     public static void showInstructionsPanel() { showInstructionsPanel(false); }
 
     public static void showInstructionsPanel(boolean fromGame) {
+        // gotta remember where they opened this from
         instructionsFromGame = fromGame;
         instructionsPanel.resetPage();
         show(instructionsPanel);
@@ -101,6 +104,7 @@ public class QuacksRunner {
     }
 
     public static void showScoringTrackPanel(QuacksGame game) {
+        // give it the game we already got so the scores come with it
         scoringPanel = new ScoringTrackPanel(game);
         show(scoringPanel);
     }

@@ -6,11 +6,16 @@ import back.QuacksGame;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Objects;
 
-public class ScoringTrackPanel extends JPanel {
+public class ScoringTrackPanel extends JPanel implements MouseListener {
+    private static final int ART_WIDTH = 1920;
+    private static final int ART_HEIGHT = 1080;
+    private static final Rectangle BACK_BOX = new Rectangle(24, 10, 320, 88);
     private static final int BOARD_WIDTH = 631;
     private static final int BOARD_HEIGHT = 467;
     private static final int[] SEAL_X = {121, 173, 121, 173};
@@ -35,22 +40,20 @@ public class ScoringTrackPanel extends JPanel {
 
     private final QuacksGame game;
     private final BufferedImage background = readImage("/Background/GameScreen.png");
+    private final BufferedImage menuArt = QuacksRunner.startScreen.getMenuArt();
     private final BufferedImage track = readImage("/The Boards/Scoreboard.png");
     private final BufferedImage flame = readImage("/The Circles/flame_turn_marker.png");
     private final BufferedImage seal = readImage("/The Circles/seal_0_50.png");
     private final BufferedImage[] markers = new BufferedImage[4];
 
     public ScoringTrackPanel(QuacksGame game) {
-        super(new FlowLayout(FlowLayout.LEFT, 12, 8));
         this.game = game;
         setBackground(new Color(42, 26, 16));
         String[] colors = {"red", "gold", "blue", "green"};
         for (int i = 0; i < game.getPlayers().size(); i++) {
             markers[i] = readImage("/The Circles/scoring_marker_" + colors[i] + ".png");
         }
-        JButton back = new JButton("Back to Game");
-        back.addActionListener(event -> QuacksRunner.showGameScreen());
-        add(back);
+        addMouseListener(this);
         registerKeyboardAction(event -> QuacksRunner.showGameScreen(),
                 KeyStroke.getKeyStroke("ESCAPE"), WHEN_IN_FOCUSED_WINDOW);
     }
@@ -58,15 +61,17 @@ public class ScoringTrackPanel extends JPanel {
     @Override
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
+        int headerHeight = Math.max(35, 104 * getHeight() / ART_HEIGHT);
         double scale = Math.min((getWidth() - 20) / (double) BOARD_WIDTH,
-                (getHeight() - 38) / (double) (BOARD_HEIGHT + 31));
+                (getHeight() - headerHeight - 3) / (double) (BOARD_HEIGHT + 31));
         if (scale <= 0) return;
 
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.drawImage(background, 0, 0, getWidth(), getHeight(), null);
-        g.translate((getWidth() - BOARD_WIDTH * scale) / 2, 35);
+        drawBackControl(g);
+        g.translate((getWidth() - BOARD_WIDTH * scale) / 2, headerHeight);
         g.scale(scale, scale);
         g.drawImage(track, 0, 0, BOARD_WIDTH, BOARD_HEIGHT, null);
 
@@ -81,6 +86,7 @@ public class ScoringTrackPanel extends JPanel {
         int[] round = ROUND_SPACES[game.getRound() - 1];
         g.drawImage(flame, round[0] - 11, round[1] - 15, 22, 26, null);
 
+        // grab both scores since the round might still be going
         int[] scores = new int[game.getPlayers().size()];
         for (int i = 0; i < scores.length; i++) {
             Player player = game.getPlayers().get(i);
@@ -90,6 +96,7 @@ public class ScoringTrackPanel extends JPanel {
 
         for (int i = 0; i < scores.length; i++) {
             if (scores[i] <= 0) continue;
+            // once the score goes past fifty it comes around again
             int space = (scores[i] - 1) % SCORE_SPACES.length;
             int offset = 0;
             int tied = 0;
@@ -101,6 +108,7 @@ public class ScoringTrackPanel extends JPanel {
             }
             int x = SCORE_SPACES[space][0];
             int y = SCORE_SPACES[space][1];
+            // scoot these over a bit when they land on the same spot
             if (tied > 1) {
                 x += offset % 2 == 0 ? -8 : 8;
                 if (tied > 2) y += offset < 2 ? -8 : 8;
@@ -121,6 +129,39 @@ public class ScoringTrackPanel extends JPanel {
         g.dispose();
     }
 
+    private void drawBackControl(Graphics2D graphics) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        g.scale(getWidth() / (double) ART_WIDTH, getHeight() / (double) ART_HEIGHT);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font("Georgia", Font.BOLD, 22));
+        g.setColor(new Color(42, 26, 16));
+        g.drawString("Esc to return", BACK_BOX.x + BACK_BOX.width + 20, BACK_BOX.y + 52);
+        g.translate(BACK_BOX.x, BACK_BOX.y);
+        g.scale(BACK_BOX.width / 390.0, BACK_BOX.height / 110.0);
+        // The menu art has its labels baked in. Reuse the wood and an unlabeled strip of the plaque.
+        g.drawImage(menuArt, 0, 0, 390, 110, 765, 698, 1155, 808, null);
+        g.drawImage(menuArt, 156, 32, 240, 75, 1007, 730, 1091, 773, null);
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setFont(new Font("Georgia", Font.BOLD, 32));
+        g.setColor(new Color(42, 26, 16));
+        String label = "Back to Game";
+        g.drawString(label, (390 - g.getFontMetrics().stringWidth(label)) / 2, 65);
+        g.dispose();
+    }
+
+    @Override
+    public void mouseClicked(MouseEvent event) {
+        if (event.getButton() != MouseEvent.BUTTON1 || getWidth() == 0 || getHeight() == 0) return;
+        int x = event.getX() * ART_WIDTH / getWidth();
+        int y = event.getY() * ART_HEIGHT / getHeight();
+        if (BACK_BOX.contains(x, y)) QuacksRunner.showGameScreen();
+    }
+
+    @Override public void mousePressed(MouseEvent event) {}
+    @Override public void mouseReleased(MouseEvent event) {}
+    @Override public void mouseEntered(MouseEvent event) {}
+    @Override public void mouseExited(MouseEvent event) {}
+
     private void drawSeal(Graphics2D g, int player, int score) {
         int x = SEAL_X[player];
         int y = SEAL_Y[player];
@@ -138,6 +179,7 @@ public class ScoringTrackPanel extends JPanel {
 
     private void drawMarker(Graphics2D g, int player, int x, int y) {
         g.setColor(new Color(255, 237, 196));
+        // little rim so the dot is easier to see
         g.fillOval(x - 8, y - 8, 16, 16);
         g.drawImage(markers[player], x - 7, y - 7, 14, 14, null);
     }

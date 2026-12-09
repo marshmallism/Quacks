@@ -93,6 +93,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
             System.err.println("Could not load ShopPanel background artwork: " + e.getMessage());
         }
         for (int i = 0; i < bookNames.length; i++) {
+            // some books gotta wait a round or two
             if (!game.isIngredientUnlocked(bookColors[i])) continue;
             try {
                 bookImages[i] = ImageIO.read(Objects.requireNonNull(
@@ -130,6 +131,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
                 735, 124, 1190, 23, new Color(72, 43, 25));
         drawText(g, "ORANGE: press O or click the Pumpkin book to buy its value-1 chip.",
                 735, 154, 1190, 19, new Color(72, 43, 25));
+        drawText(g, "ENTER: FINISH SHOPPING", 1545, 124, 410, 22, new Color(72, 43, 25));
     }
 
     private void drawBooks(Graphics2D g) {
@@ -260,6 +262,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
     }
 
     private void selectPlayer(Player p) {
+        // a finished player don't get another go at the shop
         if (finishedPlayers.contains(p)) {
             message = p.getName() + " has already finished shopping.";
         } else {
@@ -369,6 +372,7 @@ public class ShopPanel extends JPanel implements KeyListener, MouseListener {
         selectedPlayer = null;
         selectedColor = null;
         repaint();
+        // still got a shop if someone else isn't done yet
         if (finishedPlayers.size() == players.size()) finishShop();
     }
 

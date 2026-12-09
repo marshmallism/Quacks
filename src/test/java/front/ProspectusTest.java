@@ -3,6 +3,7 @@ package front;
 import back.Chip;
 import back.ChipColor;
 import back.FortuneCard;
+import back.FortuneDeck;
 import back.FortuneRule;
 import back.FortuneType;
 import back.Player;
@@ -17,6 +18,8 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.lang.reflect.Field;
 import java.util.List;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.Random;
 
 import org.junit.jupiter.api.Test;
@@ -49,7 +52,6 @@ class ProspectusTest {
             click(panel, panel.scoreboard);
             ScoringTrackPanel track = QuacksRunner.scoringPanel;
             BufferedImage initial = render(track);
-            assertEquals("Back to Game", ((JButton) track.getComponent(0)).getText());
             int red = trackPixel(initial, 108, 329);
             int gold = trackPixel(initial, 160, 329);
             int blue = trackPixel(initial, 108, 379);
@@ -84,6 +86,25 @@ class ProspectusTest {
                 ShopPanel shop = openShop(panel);
                 assertEquals(keepPoints, ((java.util.Set<?>) field(shop, "finishedPlayers")).contains(player));
             }
+        });
+    }
+
+    @Test
+    void protectedExplosionKeepsBothScoringRewardsButNoBonusDie() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GameScreenPanel panel = game(2, 2);
+            Player player = player(panel, 0);
+            place(panel, 0, WHITE, 3);
+            place(panel, 0, WHITE, 3);
+            place(panel, 0, BLUE, 1);
+            nextChip(player, WHITE, 2);
+            key(panel, KeyEvent.VK_Q);
+            assertTrue(player.isExploded());
+            key(panel, KeyEvent.VK_L);
+            assertFalse(booleanField(panel, "waitingForExplosionChoice"));
+            assertEquals(2, player.getCurrentScore());
+            assertEquals(10, coins(panel, 0));
+            assertEquals(-1, ((int[]) field(panel, "dieRolls"))[0]);
         });
     }
 
@@ -225,37 +246,139 @@ class ProspectusTest {
     }
 
     @Test
-    void roundNineBagDrawsForEveryoneAndUsesPrintedPayouts() throws Exception {
+    void roundNineShowsOnlyTheActiveBrewerAndAdvancesOnStop() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             GameScreenPanel panel = game(2, 4);
             startRound(panel, 9);
             nextChip(player(panel, 0), YELLOW, 1);
             nextChip(player(panel, 1), ORANGE, 1);
+            BufferedImage firstTurn = render(panel);
+            assertNotEquals(backgroundPixel(panel, panel.cauldronBox[0]), pixel(firstTurn, panel.cauldronBox[0]));
+            assertEquals(backgroundPixel(panel, panel.cauldronBox[1]), pixel(firstTurn, panel.cauldronBox[1]));
+            click(panel, panel.bagBox[1]);
+            key(panel, KeyEvent.VK_P);
+            key(panel, KeyEvent.VK_L);
+            assertEquals(0, player(panel, 1).getCurrentPosition());
+            assertFalse(player(panel, 1).isStopped());
             click(panel, panel.bagBox[0]);
             assertEquals(2, player(panel, 0).getCurrentPosition());
+            assertEquals(0, player(panel, 1).getCurrentPosition());
+            key(panel, KeyEvent.VK_A);
+            BufferedImage secondTurn = render(panel);
+            assertEquals(backgroundPixel(panel, panel.cauldronBox[0]), pixel(secondTurn, panel.cauldronBox[0]));
+            assertNotEquals(backgroundPixel(panel, panel.cauldronBox[1]), pixel(secondTurn, panel.cauldronBox[1]));
+            key(panel, KeyEvent.VK_P);
             assertEquals(1, player(panel, 1).getCurrentPosition());
-            stopBoth(panel);
+            click(panel, panel.stopBox[1]);
+            assertEquals(QuacksGame.Phase.EVALUATION, panel.g.getPhase());
             assertEquals(3, coins(panel, 0));
             assertEquals(2, coins(panel, 1));
         });
     }
 
     @Test
-    void roundNineResumesTheSameDrawAfterAFlaskChoice() throws Exception {
+    void roundNineFlaskKeepsTheTurnAndAnExplosionPassesItClockwise() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            GameScreenPanel panel = game(3, 4);
+            GameScreenPanel panel = game(4, 4);
             startRound(panel, 9);
-            nextChip(player(panel, 0), WHITE, 1);
-            nextChip(player(panel, 1), ORANGE, 1);
-            nextChip(player(panel, 2), GREEN, 1);
-            click(panel, panel.bagBox[2]);
+            Player first = player(panel, 0);
+            nextChip(first, WHITE, 1);
+            click(panel, panel.bagBox[0]);
             assertTrue(booleanField(panel, "waitingForFlask"));
-            assertEquals(0, player(panel, 1).getCurrentPosition());
+            key(panel, KeyEvent.VK_L);
+            assertTrue(booleanField(panel, "waitingForFlask"));
             key(panel, KeyEvent.VK_A);
-            for (Player player : panel.g.getPlayers()) {
-                assertEquals(1, player.getPot().getPlacedChips().size());
-            }
+            assertEquals(0, panel.g.getFinalRoundBrewerIndex());
+            assertEquals(1, first.getCurrentPosition());
+            place(panel, 0, WHITE, 3);
+            place(panel, 0, WHITE, 3);
+            nextChip(first, WHITE, 1);
+            click(panel, panel.bagBox[0]);
+            assertTrue(first.isExploded());
+            assertEquals(1, panel.g.getFinalRoundBrewerIndex());
+            key(panel, KeyEvent.VK_L);
+            assertEquals(3, panel.g.getFinalRoundBrewerIndex());
+            key(panel, KeyEvent.VK_M);
+            assertEquals(2, panel.g.getFinalRoundBrewerIndex());
+            key(panel, KeyEvent.VK_X);
+            assertTrue(booleanField(panel, "waitingForExplosionChoice"));
         });
+    }
+
+    @Test
+    void hoveringShowsCurrentBagWithoutDrawingOrRevealingItsOrder() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            // toss some duplicates in so we can check the counts too
+            GameScreenPanel panel = game(2, 1);
+            Player player = player(panel, 0);
+            List<Chip> bag = player.getBag().getAvailableChips();
+            bag.clear();
+            nextChip(player, BLUE, 2);
+            nextChip(player, WHITE, 2);
+            nextChip(player, BLUE, 2);
+            nextChip(player, WHITE, 1);
+            List<Chip> order = List.copyOf(bag);
+            BufferedImage closed = render(panel);
+            panel.mouseMoved(new MouseEvent(panel, MouseEvent.MOUSE_MOVED, 0, 0,
+                    (int) panel.bagBox[0].getCenterX() / 2, (int) panel.bagBox[0].getCenterY() / 2,
+                    0, false, MouseEvent.NOBUTTON));
+            assertEquals(new Color(249, 230, 191).getRGB(), render(panel).getRGB(356, 84));
+            assertEquals(order, bag);
+            player.getBag().draw();
+            assertEquals(Map.of(2, 1), player.getBag().getIngredientCounts().get(WHITE));
+            assertEquals(Map.of(2, 2), player.getBag().getIngredientCounts().get(BLUE));
+            panel.mouseExited(new MouseEvent(panel, MouseEvent.MOUSE_EXITED, 0, 0, 0, 0, 0, false));
+            assertEquals(closed.getRGB(356, 84), render(panel).getRGB(356, 84));
+        });
+    }
+
+    @Test
+    void bonusDieHasTwoOnePointFacesIncludingOnTheFortuneCard() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            GameScreenPanel panel = game(2, 1);
+            Player player = player(panel, 0);
+            Random random = (Random) field(panel.g, "random");
+            for (int face = 0; face < 6; face++) {
+                Random probe = new Random();
+                long seed = 0;
+                while (true) {
+                    probe.setSeed(seed);
+                    if (probe.nextInt(6) == face) break;
+                    seed++;
+                }
+                random.setSeed(seed);
+                int points = player.getCurrentScore();
+                int droplet = player.getDropletPos();
+                int rubies = player.getRubies();
+                int pumpkins = (int) countInBag(player, ORANGE, 1);
+                assertEquals(Math.min(face, 4), panel.g.rollBonusDie(player));
+                assertEquals(face == 0 ? 2 : face >= 4 ? 1 : 0, player.getCurrentScore() - points);
+                assertEquals(face == 1 ? 1 : 0, player.getDropletPos() - droplet);
+                assertEquals(face == 2 ? 1 : 0, countInBag(player, ORANGE, 1) - pumpkins);
+                assertEquals(face == 3 ? 1 : 0, player.getRubies() - rubies);
+            }
+            panel.g.setPhase(QuacksGame.Phase.FORTUNE);
+            reveal(panel, FortuneType.PURPLE, FortuneRule.ROLL_THE_DIE);
+            seededDice(panel, 5, 4);
+            int points = player.getCurrentScore();
+            key(panel, KeyEvent.VK_ENTER);
+            assertEquals(points + 1, player.getCurrentScore());
+            assertEquals(1, player(panel, 1).getCurrentScore());
+            assertDoesNotThrow(() -> render(panel));
+        });
+    }
+
+    @Test
+    void fortuneDeckContainsEveryRuleAndItsArtwork() {
+        FortuneDeck deck = new FortuneDeck();
+        EnumSet<FortuneRule> rules = EnumSet.noneOf(FortuneRule.class);
+        while (!deck.isEmpty()) {
+            FortuneCard card = deck.nextCard();
+            assertTrue(rules.add(card.getRule()));
+            assertNotNull(card.getImage());
+            assertFalse(card.getDescription().isBlank());
+        }
+        assertEquals(EnumSet.allOf(FortuneRule.class), rules);
     }
 
     @Test
@@ -337,6 +460,7 @@ class ProspectusTest {
             place(panel, 0, WHITE, 3);
             place(panel, 0, WHITE, 2);
             player(panel, 1).getPot().setRatOffset(4);
+            seededDice(panel, 1, 1);
             key(panel, KeyEvent.VK_L);
             assertEquals(2, player(panel, 0).getRubies());
             assertEquals(2, player(panel, 1).getRubies());
@@ -348,6 +472,7 @@ class ProspectusTest {
         SwingUtilities.invokeAndWait(() -> {
             GameScreenPanel panel = game(2, 1);
             for (int i = 0; i < 2; i++) player(panel, i).getPot().setRatOffset(5);
+            // same rolls here so the scores stay tied
             seededDice(panel, 1, 1);
             click(panel, panel.scoreboard);
             ScoringTrackPanel track = QuacksRunner.scoringPanel;
@@ -377,6 +502,7 @@ class ProspectusTest {
             player.getPot().setRatOffset(8);
             stopBoth(panel);
             assertEquals(new Color(249, 230, 191).getRGB(), render(panel).getRGB(380, 231));
+            // try a pumpkin twice, only the first one should go through
             ShopPanel shop = openShop(panel);
             selectShopPlayer(shop, 0);
             shopKey(shop, 'o');
@@ -494,7 +620,7 @@ class ProspectusTest {
         Random probe = new Random();
         for (long seed = 0; seed < 10000; seed++) {
             probe.setSeed(seed);
-            if (probe.nextInt(5) == first && probe.nextInt(5) == second) {
+            if (probe.nextInt(6) == first && probe.nextInt(6) == second) {
                 ((Random) field(panel.g, "random")).setSeed(seed);
                 return;
             }
@@ -559,9 +685,9 @@ class ProspectusTest {
     }
 
     private static int trackPixel(BufferedImage image, int x, int y) {
-        double scale = (540 - 38) / 498.0;
+        double scale = (540 - 52 - 3) / 498.0;
         return image.getRGB((int) Math.round((960 - 631 * scale) / 2 + x * scale),
-                (int) Math.round(35 + y * scale));
+                (int) Math.round(52 + y * scale));
     }
 
     private static int backgroundPixel(GameScreenPanel panel, Rectangle rectangle) {

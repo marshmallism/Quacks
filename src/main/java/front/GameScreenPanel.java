@@ -8,6 +8,7 @@ import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.event.MouseMotionListener;
 import java.awt.font.LineBreakMeasurer;
 import java.awt.font.TextAttribute;
 import java.awt.font.TextLayout;
@@ -18,7 +19,7 @@ import java.util.*;
 import java.util.List;
 import static front.QuacksRunner.*;
 
-public class GameScreenPanel extends JPanel implements MouseListener, KeyListener {
+public class GameScreenPanel extends JPanel implements MouseListener, MouseMotionListener, KeyListener {
     // the art is all 1920x1080 so i draw and click everything in those numbers
     // and then just scale it to whatever size the window is
     private static final int ART_WIDTH = 1920;
@@ -41,8 +42,8 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private static final int[] SLOT_Y = {191, 198, 617, 617};      // cauldron y
     private static final int[] BAG_X = {560, 1213, 583, 1231};
     private static final int[] BAG_Y = {413, 420, 840, 844};
-    private static final int[] STATS_X = {363, 1589, 345, 1688};   // center of the coins/ruby/vp text
-    private static final int[] STATS_Y = {572, 578, 994, 994};     // bottom of that text
+    private static final int[] STATS_X = {252, 1540, 279, 1554};   // centers beneath the cauldrons
+    private static final int[] STATS_Y = {572, 578, 994, 994};     // baselines for the first stats row
     private static final String[] COLORS = {"red", "gold", "blue", "green"};
     private static final String[] DIE_REWARD_LABELS = {"+2 VP", "MOVE +1", "+1 PUMPKIN", "+1 RUBY", "+1 VP"};
     // each player gets a draw key and a stop key
@@ -103,7 +104,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private Rectangle[] tierBoxes = new Rectangle[3];
     private Chip pendingChip;
     private int pendingChipPlayer = -1;
-    private int nextSharedDraw = -1;
+    private int hoveredBag = -1;
     private ChipColor selectedColor;
     private IngredientBook selectedBook;
     private int selectedBookIndex = -1;
@@ -235,6 +236,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             throw new IOException("Could not load the images for the game screen.", e);
         }
         this.addMouseListener(this);
+        this.addMouseMotionListener(this);
         this.addKeyListener(this);
         setFocusable(true);
     }
@@ -308,8 +310,10 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             buyYesBox[i] = new Rectangle(bagBox[i].x + 5, bagBox[i].y + bh + 3, 62, 25);
             buyBox[i] = new Rectangle(bagBox[i].x + 5, bagBox[i].y + bh + 31, 62, 25);
             coinBox[i] = new Rectangle(bagBox[i].x + 70, bagBox[i].y + bh + 3, 27, 27);
-            flaskYesBox[i] = new Rectangle(flaskBox[i].x - 8, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
-            flaskNoBox[i] = new Rectangle(flaskBox[i].x + 43, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
+            // leave a little room so the flask text ain't sitting on the pot
+            int flaskChoiceY = flaskBox[i].y + flaskBox[i].height + 52;
+            flaskYesBox[i] = new Rectangle(flaskBox[i].x + flaskBox[i].width / 2 - 50, flaskChoiceY, 48, 23);
+            flaskNoBox[i] = new Rectangle(flaskBox[i].x + flaskBox[i].width / 2 + 2, flaskChoiceY, 48, 23);
             dropletSpendBox[i] = new Rectangle(flaskBox[i].x - 34, flaskBox[i].y + flaskBox[i].height + 22, 53, 23);
             flaskSpendBox[i] = new Rectangle(flaskBox[i].x + 21, flaskBox[i].y + flaskBox[i].height + 22, 53, 23);
             skipRubyBox[i] = new Rectangle(flaskBox[i].x + 76, flaskBox[i].y + flaskBox[i].height + 22, 48, 23);
@@ -339,26 +343,29 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         drawPhaseChoices(g2);
         drawShopPrompt(g2);
         drawRubyContinue(g2);
+        if (g.getPhase() != QuacksGame.Phase.END && fortunePrompt == null) drawBagContents(g2);
         drawFortunePrompt(g2);
         if (g.getPhase() == QuacksGame.Phase.END) drawGameOver(g2);
     }
 
     // round box and the instruction/scoreboard image
     private void drawTop(Graphics2D g2) {
-        g2.setPaint(new GradientPaint(0, 42, new Color(98, 54, 26), 0, 105, new Color(66, 35, 15)));
-        g2.fillRoundRect(35, 35, 490, 88, 18, 18);
+        int brewer = g.getFinalRoundBrewerIndex();
+        int headerHeight = waitingForExplosionChoice || brewer >= 0 ? 115 : 88;
+        g2.setPaint(new GradientPaint(0, 42, new Color(98, 54, 26), 0, 35 + headerHeight, new Color(66, 35, 15)));
+        g2.fillRoundRect(35, 35, 490, headerHeight, 18, 18);
         g2.setPaint(null);
         g2.setStroke(new BasicStroke(2));
         g2.setColor(new Color(207, 168, 84));
-        g2.drawRoundRect(35, 35, 490, 88, 18, 18);
+        g2.drawRoundRect(35, 35, 490, headerHeight, 18, 18);
         g2.setStroke(new BasicStroke(1));
         drawText(g2, "ROUND " + Math.min(g.getRound(), 9) + " / 9", 280, 68, 420, 27, new Color(248, 228, 170));
         String phaseTitle;
         switch (g.getPhase()) {
             case FORTUNE -> phaseTitle = "FORTUNE CARD PHASE";
-            case POTION -> phaseTitle = "BREWING PHASE";
+            case POTION -> phaseTitle = brewer < 0 ? "BREWING PHASE" : g.getPlayers().get(brewer).getName() + " - BREWING";
             case EVALUATION -> {
-                if (waitingForExplosionChoice) phaseTitle = "EXPLOSION REWARD";
+                if (waitingForExplosionChoice) phaseTitle = g.getPlayers().get(evalPlayer).getName() + " - EXPLOSION REWARD";
                 else if (waitingForRefill) phaseTitle = "SPEND RUBIES";
                 else if (evaluationReadyForBuying) phaseTitle = "BUYING PHASE";
                 else phaseTitle = "EVALUATION: BONUS DIE / CHIP ACTIONS / RUBIES / VP";
@@ -367,11 +374,48 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             default -> phaseTitle = "";
         }
         drawText(g2, phaseTitle, 280, 101, 455, 20, new Color(255, 226, 164));
+        if (waitingForExplosionChoice) {
+            String vpKey = KeyEvent.getKeyText(DRAW_KEYS[evalPlayer]);
+            String coinsKey = KeyEvent.getKeyText(STOP_KEYS[evalPlayer]);
+            drawText(g2, vpKey + " = KEEP VP     " + coinsKey + " = KEEP COINS",
+                    280, 132, 455, 23, new Color(255, 239, 203));
+        } else if (brewer >= 0) {
+            String drawKey = KeyEvent.getKeyText(DRAW_KEYS[brewer]);
+            String stopKey = KeyEvent.getKeyText(STOP_KEYS[brewer]);
+            String actions = waitingForFlask ? " = USE FLASK     " + stopKey + " = KEEP CHIP"
+                    : " = DRAW     " + stopKey + " = STOP";
+            drawText(g2, drawKey + actions, 280, 132, 455, 23, new Color(255, 239, 203));
+        }
         if (bonusDieTie) {
-            drawText(g2, "BONUS DIE TIE", 280, 149, 455, 20, new Color(55, 32, 14));
+            drawText(g2, "BONUS DIE TIE", 280, 149 + headerHeight - 88, 455, 20, new Color(55, 32, 14));
         }
 
         g2.drawImage(instructionScoreboardPlank, 590, 0, 757, 155, null);
+        drawKeyboardGuide(g2);
+    }
+
+    private void drawKeyboardGuide(Graphics2D g2) {
+        Rectangle guide = new Rectangle(1385, 35, 500, 138);
+        Color ink = new Color(42, 23, 9);
+        g2.setColor(new Color(249, 230, 191));
+        g2.fillRoundRect(guide.x, guide.y, guide.width, guide.height, 18, 18);
+        g2.setColor(new Color(116, 73, 35));
+        g2.drawRoundRect(guide.x, guide.y, guide.width, guide.height, 18, 18);
+        int center = guide.x + guide.width / 2;
+        drawText(g2, "KEYBOARD  /  DRAW - STOP", center, guide.y + 28, 450, 22, ink);
+
+        // use the same keys as the input code so the reminder don't get out of sync
+        for (int i = 0; i < g.getPlayers().size(); i++) {
+            String draw = KeyEvent.getKeyText(DRAW_KEYS[i]);
+            String stop = KeyEvent.getKeyText(STOP_KEYS[i]);
+            String keys = g.getPlayers().get(i).getName() + "   " + draw + " / " + stop;
+            int x = center - 120 + (i % 2) * 240;
+            int y = guide.y + 59 + (i / 2) * 29;
+            drawText(g2, keys, x, y, 218, 23, ink);
+        }
+
+        drawText(g2, "ENTER: FORTUNE     1-9: NUMBERED CHOICES",
+                center, guide.y + 121, 452, 19, ink);
     }
 
     private void drawBooks(Graphics2D g2) {
@@ -384,7 +428,10 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     public void drawPlayers(Graphics2D g2) {
         ArrayList<Player> players = g.getPlayers();
+        int brewer = g.getFinalRoundBrewerIndex();
         for (int i = 0; i < players.size(); i++) {
+            // just the one pot on screen while somebody's brewing in round nine
+            if (brewer >= 0 && i != brewer) continue;
             Player p = players.get(i);
             Rectangle c = cauldronBox[i];
             g2.drawImage(gameImages[7], c.x, c.y, c.width, c.height, null);
@@ -418,21 +465,28 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             g2.drawImage(gameImages[0], bagBox[i].x, bagBox[i].y, bagBox[i].width, bagBox[i].height, null);
 
             g2.setColor(new Color(35, 25, 15, 130));
-            if (!canDraw(p))
+            if (!canDraw(i))
                 g2.fillRoundRect(drawBox[i].x, drawBox[i].y, drawBox[i].width, drawBox[i].height, 8, 8);
-            if (!canStop(p))
+            if (!canStop(i))
                 g2.fillRoundRect(stopBox[i].x, stopBox[i].y, stopBox[i].width, stopBox[i].height, 8, 8);
 
-            drawText(g2, KeyEvent.getKeyText(DRAW_KEYS[i]) + " = YES   " + KeyEvent.getKeyText(STOP_KEYS[i]) + " = NO",
-                    bagBox[i].x + bagBox[i].width / 2, bagBox[i].y + bagBox[i].height + 25, 150, 19, new Color(42, 23, 9));
+            if (g.getPhase() != QuacksGame.Phase.END && !waitingForExplosionChoice) {
+                boolean answering = (waitingForFlask && pendingChipPlayer == i) || (waitingForRefill && !refillDone[i]);
+                String hint = answering
+                        ? KeyEvent.getKeyText(DRAW_KEYS[i]) + " = YES   " + KeyEvent.getKeyText(STOP_KEYS[i]) + " = NO"
+                        : "HOVER TO VIEW BAG";
+                drawText(g2, hint, bagBox[i].x + bagBox[i].width / 2,
+                        bagBox[i].y + bagBox[i].height + 25, 150, 19, new Color(42, 23, 9));
+            }
 
+            int flaskLabelY = flaskBox[i].y + flaskBox[i].height + 42;
             if (!p.isFlaskFull() && !waitingForRefill)
                 drawText(g2, "FLASK EMPTY", flaskBox[i].x + flaskBox[i].width / 2,
-                        flaskBox[i].y + flaskBox[i].height + 19, 115, 18, new Color(105, 35, 20));
+                        flaskLabelY, 128, 20, new Color(105, 35, 20));
 
             if (waitingForFlask && pendingChipPlayer == i) {
                 drawText(g2, "USE FLASK?", flaskBox[i].x + flaskBox[i].width / 2,
-                        flaskBox[i].y + flaskBox[i].height + 18, 100, 18, new Color(45, 25, 10));
+                        flaskLabelY, 128, 20, new Color(45, 25, 10));
                 drawSmallButton(g2, flaskYesBox[i], "YES", new Color(55, 86, 43));
                 drawSmallButton(g2, flaskNoBox[i], "NO", new Color(95, 45, 30));
             }
@@ -470,8 +524,47 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             }
 
             int coins = g.getPhase() == QuacksGame.Phase.EVALUATION ? playerCoins[i] : p.getPot().getCoins();
-            String text = "COINS:" + coins + " RUBY:" + p.getRubies() + " VP:" + (p.getTotalScore() + p.getCurrentScore());
-            drawText(g2, text, statsX[i], statsY[i], 310 * text.length() / 19, 28, new Color(20, 12, 5));
+            String text = "COINS: " + coins + "   RUBIES: " + p.getRubies() + "   VP: " + (p.getTotalScore() + p.getCurrentScore());
+            drawText(g2, text, statsX[i], statsY[i], 300, 26, new Color(20, 12, 5));
+            // add up what the white chips say, counting the chips would be wrong here
+            drawText(g2, "CHERRY BOMBS: " + p.getPot().getWhiteSum(), statsX[i], statsY[i] + 30,
+                    300, 24, new Color(20, 12, 5));
+        }
+    }
+
+    private void drawBagContents(Graphics2D g2) {
+        // peek at the counts, the order stays hidden
+        int brewer = g.getFinalRoundBrewerIndex();
+        if (hoveredBag < 0 || (brewer >= 0 && brewer != hoveredBag)) return;
+        Player player = g.getPlayers().get(hoveredBag);
+        Map<ChipColor, TreeMap<Integer, Integer>> counts = player.getBag().getIngredientCounts();
+        int groups = 0;
+        for (var values : counts.values()) groups += values.size();
+
+        int rows = Math.max(1, (groups + 3) / 4);
+        Rectangle box = new Rectangle(700, 156, 520, 62 + rows * 44);
+        Color ink = new Color(42, 23, 9);
+        g2.setColor(new Color(249, 230, 191));
+        g2.fillRoundRect(box.x, box.y, box.width, box.height, 18, 18);
+        g2.setColor(new Color(116, 73, 35));
+        g2.drawRoundRect(box.x, box.y, box.width, box.height, 18, 18);
+        String title = player.getName() + "'s bag";
+        drawText(g2, title, box.x + box.width / 2, box.y + 30, box.width - 24, 25, ink);
+        int chips = player.getBagSize();
+        String total = chips == 0 ? "Bag is empty" : chips + (chips == 1 ? " chip left" : " chips left");
+        drawText(g2, total, box.x + box.width / 2, box.y + 53, box.width - 24, 19, ink);
+
+        int slot = 0;
+        for (var color : counts.entrySet()) {
+            for (var value : color.getValue().entrySet()) {
+                Chip chip = new Chip(color.getKey(), value.getKey());
+                int x = box.x + 16 + (slot % 4) * 125;
+                int y = box.y + 63 + (slot / 4) * 44;
+                drawFit(g2, chipImage(chip), new Rectangle(x, y, 34, 34));
+                drawText(g2, chip.toString(), x + 77, y + 13, 78, 15, ink);
+                drawText(g2, "x" + value.getValue(), x + 77, y + 33, 78, 19, ink);
+                slot++;
+            }
         }
     }
 
@@ -694,49 +787,22 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     }
 
     // ---------------------------------------------------------------- what you can do right now
-    private boolean isOut(Player p) {
-        return p.isStopped() || p.isExploded() || p.getPot().isExploded();
-    }
     private boolean roundRunning() {
         return g.getPhase() == QuacksGame.Phase.POTION && !resolvingFortune && !waitingForFlask;
     }
-    private boolean canDraw(Player p) {
-        return roundRunning() && !isOut(p) && p.getBagSize() > 0;
+    private boolean canDraw(int index) {
+        return canStop(index) && g.getPlayers().get(index).getBagSize() > 0;
     }
-    private boolean canStop(Player p) {
-        return roundRunning() && !isOut(p);
+    private boolean canStop(int index) {
+        if (!roundRunning() || g.isFinishedBrewing(g.getPlayers().get(index))) return false;
+        return g.getRound() != 9 || g.getFinalRoundBrewerIndex() == index;
     }
 
     // ---------------------------------------------------------------- game actions
-    private void drawFromBag(int index) {
-        if (!roundRunning()) return;
-        if (g.getRound() == 9) {
-            if (nextSharedDraw >= 0) return;
-            nextSharedDraw = 0;
-            continueSharedDraw();
-        } else {
-            Player player = g.getPlayers().get(index);
-            if (canDraw(player)) drawChip(player, index);
-        }
-    }
-
-    private void continueSharedDraw() {
-        // Finish the same draw for the other players after a flask choice.
-        while (nextSharedDraw < numPlayers && !waitingForFlask) {
-            int index = g.playerInTurnOrder(nextSharedDraw++);
-            Player player = g.getPlayers().get(index);
-            if (canDraw(player)) drawChip(player, index);
-        }
-        if (!waitingForFlask) {
-            nextSharedDraw = -1;
-            checkAllDone();
-        }
-    }
-
     // pulls the next chip out of the bag and puts it in the cauldron
-    private void drawChip(Player p, int index) {
-        if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase)
-            return;
+    private void drawChip(int index) {
+        if (!canDraw(index)) return;
+        Player p = g.getPlayers().get(index);
         Chip c = p.getBag().draw();
         if (c == null)
             return;
@@ -782,7 +848,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     // if everyone stopped or blew up then brewing is done
     private void checkAllDone() {
-        if (nextSharedDraw < 0 && g.getPhase() == QuacksGame.Phase.POTION && g.allPlayersDone())
+        if (g.getPhase() == QuacksGame.Phase.POTION && g.allPlayersDone())
             beginEvaluation();
     }
 
@@ -1158,6 +1224,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
         for (int i = 0; i < numPlayers; i++) {
             Player player = g.getPlayers().get(i);
             int count = blackChipCount(player);
+            // zero vs zero don't get anything
             if (count == 0) continue;
             if (numPlayers == 2) {
                 int other = blackChipCount(g.getPlayers().get(1 - i));
@@ -1225,7 +1292,7 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
     private void prepareEvaluation() {
         while (evalPlayer < numPlayers) {
             Player p = g.getPlayers().get(evalPlayer);
-            if (p.isExploded() || p.getPot().isExploded()) {
+            if ((p.isExploded() || p.getPot().isExploded()) && !p.getPot().isExplosionProtected()) {
                 waitingForExplosionChoice = true;
                 repaint();
                 return;
@@ -1414,7 +1481,6 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             } else {
                 placeDrawnChip(playerIndex, chip);
             }
-            if (nextSharedDraw >= 0) continueSharedDraw();
         } else if (waitingForExplosionChoice && evalPlayer == playerIndex) {
             chooseExplosionReward(yes);
         } else if (waitingForRefill && !refillDone[playerIndex]) {
@@ -1526,13 +1592,12 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
             advanceFortune();
         } else if (g.getPhase() == QuacksGame.Phase.POTION) {
             for (int i = 0; i < g.getPlayers().size(); i++) {
-                Player p = g.getPlayers().get(i);
                 if (stopBox[i].contains(x, y)) {
-                    if (canStop(p)) stopPlayer(p);
+                    if (canStop(i)) stopPlayer(g.getPlayers().get(i));
                     break;
                 }
                 if (bagBox[i].contains(x, y)) {
-                    drawFromBag(i);
+                    drawChip(i);
                     break;
                 }
             }
@@ -1562,11 +1627,11 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
                 if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase || waitingForRefill)
                     handleYesNo(i, true);
                 else
-                    drawFromBag(i);
+                    drawChip(i);
             } else if (e.getKeyCode() == STOP_KEYS[i]) {
                 if (waitingForFlask || waitingForExplosionChoice || waitingForPurchase || waitingForRefill)
                     handleYesNo(i, false);
-                else if (canStop(g.getPlayers().get(i)))
+                else if (canStop(i))
                     stopPlayer(g.getPlayers().get(i));
             }
         }
@@ -1595,12 +1660,36 @@ public class GameScreenPanel extends JPanel implements MouseListener, KeyListene
 
     @Override
     public void mouseEntered(MouseEvent e) {
-
+        mouseMoved(e);
     }
 
     @Override
     public void mouseExited(MouseEvent e) {
-
+        hoveredBag = -1;
+        repaint();
     }
 
+    @Override
+    public void mouseMoved(MouseEvent e) {
+        if (bagBox == null || getWidth() == 0 || getHeight() == 0) return;
+        int x = e.getX() * ART_WIDTH / getWidth();
+        int y = e.getY() * ART_HEIGHT / getHeight();
+        int bag = -1;
+        int brewer = g.getFinalRoundBrewerIndex();
+        for (int i = 0; i < bagBox.length; i++) {
+            if ((brewer < 0 || brewer == i) && bagBox[i].contains(x, y)) {
+                bag = i;
+                break;
+            }
+        }
+        if (hoveredBag != bag) {
+            hoveredBag = bag;
+            repaint();
+        }
+    }
+
+    @Override
+    public void mouseDragged(MouseEvent e) {
+        mouseMoved(e);
+    }
 }

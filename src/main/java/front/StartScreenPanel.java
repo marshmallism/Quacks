@@ -40,6 +40,11 @@ public class StartScreenPanel extends JPanel implements MouseListener {
         addMouseListener(this);
     }
 
+    // the scoreboard uses this same wood and parchment
+    BufferedImage getMenuArt() {
+        return buttons;
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
@@ -48,6 +53,7 @@ public class StartScreenPanel extends JPanel implements MouseListener {
         if (background != null) g.drawImage(background, 0, 0, w, h, null);
         if (cauldron != null) g.drawImage(cauldron, 0, 0, w, h, null);
         if (logo != null) g.drawImage(logo, 0, 0, w, h, null);
+        // the menu goes last so it's on top of the artwork
         if (buttons != null) g.drawImage(buttons, 0, 0, w, h, null);
     }
 
@@ -60,6 +66,7 @@ public class StartScreenPanel extends JPanel implements MouseListener {
         int x = e.getX() * ART_WIDTH / getWidth();
         int y = e.getY() * ART_HEIGHT / getHeight();
 
+        // the words are already in the picture, these boxes catch the clicks
         if (START_BOX.contains(x, y)) {
             QuacksRunner.showPlayers();
         } else if (INSTRUCTIONS_BOX.contains(x, y)) {

@@ -36,9 +36,11 @@ public class InstructionsPanel extends JPanel implements MouseListener {
     public InstructionsPanel() {
         pageNum = 0;
         try {
+            // load these from inside the jar so the folder you launch from don't matter
             background = ImageIO.read(InstructionsPanel.class.getResource("/Background/StartScreen.png"));
             for (int i = 0; i < 3; i++) {
                 BufferedImage full = ImageIO.read(InstructionsPanel.class.getResource("/Background/Instructions" + (i + 1) + ".png"));
+                // only need the card part of the picture here
                 pages.add(full.getSubimage(CARD_X[i], CARD_Y[i], CARD_WIDTH, CARD_HEIGHT));
             }
         } catch (Exception e) {
@@ -82,6 +84,7 @@ public class InstructionsPanel extends JPanel implements MouseListener {
         int x = e.getX() * ART_WIDTH / getWidth();
         int y = e.getY() * ART_HEIGHT / getHeight();
 
+        // return works from any page
         if (hit(RETURN_BOX, x, y)) {
             QuacksRunner.returnFromInstructions();
         } else if (hit(NEXT_BOX, x, y) && pageNum < pages.size() - 1) {

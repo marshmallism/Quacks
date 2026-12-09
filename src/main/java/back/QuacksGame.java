@@ -156,6 +156,16 @@ public class QuacksGame {
         return players.size() == 4 ? FOUR_PLAYER_CLOCKWISE_ORDER[index] : index;
     }
 
+    public int getFinalRoundBrewerIndex() {
+        if (round != 9 || phase != Phase.POTION) return -1;
+        // anyone done with their pot gets skipped here
+        for (int turn = 0; turn < players.size(); turn++) {
+            int index = playerInTurnOrder(turn);
+            if (!isFinishedBrewing(players.get(index))) return index;
+        }
+        return -1;
+    }
+
     private int choose(FortuneChoice choice, Player player, String prompt, List<String> options) {
         if (options.size() == 1) return 0;
         int selected = choice.choose(player, prompt, List.copyOf(options));
@@ -187,8 +197,11 @@ public class QuacksGame {
             giveChip(player, ChipColor.GREEN, 1);
         } else {
             List<String> options = new ArrayList<>();
+            // keeping them just means they go back in the bag
             options.add("Keep all drawn chips");
-            for (Chip chip : eligible) options.add(chip + " → " + nextChipValue(chip));
+            for (Chip chip : eligible) {
+                options.add("Trade " + chip + " for " + chip.getColor() + " " + nextChipValue(chip));
+            }
             int selected = choose(choice, player, "Drawn chips: " + drawn, options);
             if (selected > 0) {
                 exchanged = eligible.get(selected - 1);
@@ -368,6 +381,7 @@ public class QuacksGame {
             int purple = pot.countIngredient(ChipColor.PURPLE);
             if (purple == 0) continue;
 
+            // two purple is the odd one, that trades a 2
             int oldValue = purple == 2 ? 2 : 1;
             int newValue = purple == 1 ? 2 : 4;
             List<Chip> eligible = new ArrayList<>();
@@ -404,6 +418,7 @@ public class QuacksGame {
         int fullestPot = -1;
         for (Player player : players) {
             int score = player.getTotalScore() + player.getCurrentScore();
+            // check the pot when the points match
             int pot = player.getCurrentPosition();
             if (score > bestScore || (score == bestScore && pot > fullestPot)) {
                 winners.clear();
@@ -420,7 +435,8 @@ public class QuacksGame {
     }
 
     public int rollBonusDie(Player player) {
-        int roll = random.nextInt(5);
+        // the two one-point faces share the same artwork and reward
+        int roll = Math.min(random.nextInt(6), 4);
         switch (roll) {
             case 0 -> player.addCurrentScore(2);
             case 1 -> player.moveDroplet(1);
@@ -443,9 +459,14 @@ public class QuacksGame {
     public String getLastLog() { return lastLog; }
 
     public boolean allPlayersDone() {
+        // still brewing if even one pot ain't done
         for (Player player : players) {
-            if (!player.isStopped() && !player.isExploded() && !player.getPot().isExploded()) return false;
+            if (!isFinishedBrewing(player)) return false;
         }
         return true;
+    }
+
+    public boolean isFinishedBrewing(Player player) {
+        return player.isStopped() || player.isExploded() || player.getPot().isExploded();
     }
 }
